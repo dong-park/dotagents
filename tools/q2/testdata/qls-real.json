@@ -1,0 +1,976 @@
+{
+ "machine": "my-mac",
+ "cap": 10,
+ "home": "/Users/me",
+ "skill": "/Users/me/dotagents/skills/queue/SKILL.md",
+ "auto": [],
+ "pull": {
+  "at": 1797297767699,
+  "root": "/Users/me/dotagents",
+  "behind": 0
+ },
+ "queues": [
+  {
+   "name": "myrepo",
+   "running": null,
+   "workers": [],
+   "inbox": 4,
+   "stems": [
+    {
+     "branch": "stem/앱푸시-등록-고도화",
+     "kind": "줄기",
+     "topic": "앱푸시 등록 고도화",
+     "count": 6,
+     "ids": [
+      "030",
+      "040",
+      "050",
+      "060",
+      "070",
+      "080"
+     ],
+     "idle": [],
+     "left": [],
+     "repos": [
+      "myorg/myrepo-admin",
+      "myorg/myrepo"
+     ],
+     "url": null,
+     "urls": [],
+     "fresh": [],
+     "exportable": false
+    },
+    {
+     "branch": "stem/부분환불-최종금액",
+     "kind": "줄기",
+     "topic": "부분환불 최종금액",
+     "count": 2,
+     "ids": [
+      "090",
+      "100"
+     ],
+     "idle": [],
+     "left": [],
+     "repos": [
+      "myorg/myrepo"
+     ],
+     "url": null,
+     "urls": [],
+     "fresh": [],
+     "exportable": false
+    },
+    {
+     "branch": "stem/부분환불-개편",
+     "kind": "줄기",
+     "topic": "부분환불 개편",
+     "count": 4,
+     "ids": [
+      "130",
+      "140",
+      "150",
+      "180"
+     ],
+     "idle": [],
+     "left": [],
+     "repos": [
+      "myorg/myrepo",
+      "myorg/myrepo-admin"
+     ],
+     "url": null,
+     "urls": [],
+     "fresh": [],
+     "exportable": false
+    },
+    {
+     "branch": "stem/부분환불-모바일",
+     "kind": "줄기",
+     "topic": "부분환불 모바일",
+     "count": 1,
+     "ids": [
+      "200"
+     ],
+     "idle": [],
+     "left": [],
+     "repos": [
+      "myorg/myrepo-admin"
+     ],
+     "url": null,
+     "urls": [],
+     "fresh": [],
+     "exportable": false
+    },
+    {
+     "branch": "test",
+     "kind": "배치",
+     "topic": "키토산 카드 연구 2건에 근거 논문이 붙는다",
+     "count": 2,
+     "ids": [
+      "220",
+      "230"
+     ],
+     "idle": [],
+     "left": [],
+     "repos": [
+      "myorg/myrepo"
+     ],
+     "url": null,
+     "urls": [],
+     "fresh": [
+      "220",
+      "230"
+     ],
+     "exportable": false
+    },
+    {
+     "branch": "stem/예시서비스-원료-카드",
+     "kind": "줄기",
+     "topic": "예시서비스 원료 카드",
+     "count": 22,
+     "ids": [
+      "240",
+      "250",
+      "260",
+      "270",
+      "280",
+      "290",
+      "300",
+      "310",
+      "320",
+      "330",
+      "340",
+      "350",
+      "410",
+      "420",
+      "430",
+      "440",
+      "450",
+      "460",
+      "470",
+      "480",
+      "490",
+      "500"
+     ],
+     "idle": [],
+     "left": [
+      {
+       "id": "450",
+       "state": "inbox"
+      },
+      {
+       "id": "480",
+       "state": "inbox"
+      },
+      {
+       "id": "490",
+       "state": "inbox"
+      },
+      {
+       "id": "500",
+       "state": "inbox"
+      }
+     ],
+     "repos": [
+      "myorg/myrepo"
+     ],
+     "url": null,
+     "urls": [],
+     "fresh": [
+      "410",
+      "420",
+      "430",
+      "440",
+      "460",
+      "470"
+     ],
+     "exportable": false
+    },
+    {
+     "branch": "stem/부분환불-개선안",
+     "kind": "줄기",
+     "topic": "부분환불 개선안",
+     "count": 2,
+     "ids": [
+      "360",
+      "390"
+     ],
+     "idle": [],
+     "left": [],
+     "repos": [
+      "myorg/myrepo",
+      "myorg/myrepo-admin"
+     ],
+     "url": null,
+     "urls": [],
+     "fresh": [],
+     "exportable": false
+    }
+   ],
+   "items": [
+    {
+     "queue": "myrepo",
+     "id": "450",
+     "state": "inbox",
+     "file": "/Users/me/.queue/myrepo/inbox/450-사과가-그림-카드로-열린다.md",
+     "mtime": 1797242231169.2402,
+     "title": "사과가 그림 카드로 열린다",
+     "kind": "result",
+     "top": "결과",
+     "at": 1797242220000,
+     "summary": "검토 페이지: https://me-macbookpro.taile6a3a7.ts.net/pet-cards/#stem-apple · 사과 그림 카드 PR 충돌 해결, 테스트 68/68 통과. 앱 그림 /Users/me/examplesvc-card-drafts/apple/apple-thumb.jpg · /Users/me/examplesvc-card-drafts/apple/apple-fig.jpg · 전후 시안 /Users/me/.queue/myrepo/captures/450-apple-asis-tobe.png 못 한 것 없음 · S3 업로드와 줄기 내보내기는 범위 밖이라 하지 않음.",
+     "pr": "https://github.com/myorg/myrepo/pull/2350",
+     "repo": "myorg/myrepo",
+     "due": "2026-12-14T17:20:00.000Z",
+     "questions": [],
+     "auto_top": false,
+     "prereq": [],
+     "from": [],
+     "topic": "예시서비스 원료 카드",
+     "base": "stem/예시서비스-원료-카드",
+     "running": false,
+     "note": {
+      "at": 1797242280856,
+      "text": "판정: 주의 2\n- 새 head d72c870은 기준 브랜치(해조오일 카드)를 merge한 것뿐입니다. base·3파일·MERGEABLE, 68/68 exit 0 출력은 확인했고, 사과 데이터·그림은 그대로라 앞 검토 주의 2개가 남아 있습니다.\n- 주의: [고침] 앱 `apple-fig.jpg`(17:39 그대로)의 9%군에 생사과와 웃는 표정·반짝임이 있어 생사과를 먹여 좋아진 것처럼 보입니다. 비교 그림은 같은 표정의 개와 말린 사과박 0%·9% 사료, 측정한 변 속 지표만 보여 주세요(PMID 33475008).\n- 주의: [고침] `examplesvc-rich-cards.json:10316`과 검토 페이지의 「4주 교차 시험」은 전체 기간이 4주로 읽힙니다. 원문은 「two consecutive periods of 4 weeks」이므로 「두 사료를 각각 4주씩 먹인 교차 시험」으로 맞춰 주세요(PMID 27353524).",
+      "picks": {}
+     },
+     "review": 1797242264221,
+     "summary_html": null,
+     "short": "사과 그림 카드",
+     "plan": {
+      "v": 1,
+      "title": "450 사과 그림 카드",
+      "nodes": [
+       {
+        "id": "N1",
+        "name": "apple 카드·names",
+        "deps": [],
+        "st": "PASS",
+        "ac": "cards.apple 있고 names 사과→apple · spec 테스트 통과",
+        "ev": "사과 원료 카드(12/14) 테스트 통과"
+       },
+       {
+        "id": "N2",
+        "name": "result 문장",
+        "deps": [
+         "N1"
+        ],
+        "st": "PASS",
+        "ac": "cards.apple.result 가 studies 중 하나의 내용 · 결과 표",
+        "ev": "de Brito 2021 사과박 0%·9% 비교의 변 속 부티레이트·암모니아 결과로 한정"
+       },
+       {
+        "id": "N3",
+        "name": "rich-papers ref",
+        "deps": [
+         "N1"
+        ],
+        "st": "PASS",
+        "ac": "studies ref 모두 rich-papers 에, 근거 밖 없음 · 같은 테스트",
+        "ev": "ref 3개 rich-papers 에 같은 내용, 근거 밖 없음"
+       },
+       {
+        "id": "N4",
+        "name": "바코드 item.card",
+        "deps": [
+         "N1"
+        ],
+        "st": "PASS",
+        "ac": "바코드 결과 사과 항목에 item.card · 단위 테스트",
+        "ev": "바코드 장 건강 사과 item.card 단위 테스트 통과"
+       },
+       {
+        "id": "N5",
+        "name": "그림 2장",
+        "deps": [
+         "N2"
+        ],
+        "st": "PASS",
+        "ac": "~/examplesvc-card-drafts/apple/ 360×360·1125×1248",
+        "ev": "apple-thumb 360×360 · apple-fig 1125×1248 (sips)"
+       },
+       {
+        "id": "N6",
+        "name": "examplesvc 전체 테스트",
+        "deps": [
+         "N1",
+         "N3",
+         "N4"
+        ],
+        "st": "PASS",
+        "ac": "npx jest barcode-examplesvc 모두 통과",
+        "ev": "새 head d0f5edf에서 examplesvc 64/64, exit 0"
+       },
+       {
+        "id": "N7",
+        "name": "리뷰",
+        "deps": [
+         "N6"
+        ],
+        "st": "PASS",
+        "ac": "다른 회사 모델 리뷰 1회",
+        "ev": "교차 시험·오렌지 섬유 조건 정정, 생사과와 사과박 연구 구분, 연구 상자 축소"
+       },
+       {
+        "id": "N8",
+        "name": "draft PR",
+        "deps": [
+         "N7"
+        ],
+        "st": "PASS",
+        "ac": "diff 는 rich-cards·rich-papers·테스트뿐 · base stem",
+        "ev": "최신 기준 브랜치 merge로 충돌 해결 · #2350 MERGEABLE · diff 3파일"
+       },
+       {
+        "id": "N9",
+        "name": "검토 페이지",
+        "deps": [
+         "N6",
+         "N5"
+        ],
+        "st": "PASS",
+        "ac": "#stem-apple 에 카드 열림 · publish_review.py 출력",
+        "ev": "publish_review.py #stem-apple 출력 · 공개 페이지 패널과 이미지 확인"
+       }
+      ]
+     },
+     "session": "q-myrepo-450",
+     "talking": false,
+     "queued": 0,
+     "evidence": "none",
+     "result_hash": "72c962e7f256e521",
+     "check": null,
+     "reserve": null,
+     "reserve_stop": null,
+     "chief_asked": false,
+     "caution": "주의 2",
+     "caution_deploy": false,
+     "caution_n": 2,
+     "evidence_n": {
+      "ok": 0,
+      "total": 0
+     },
+     "ci": {
+      "pr": "https://github.com/myorg/myrepo/pull/2350",
+      "head": "d72c870691db27568618aa88bdbf45441975157b",
+      "state": "none",
+      "total": 0,
+      "done": 0,
+      "pending": [],
+      "failed": [],
+      "since": null,
+      "files": 3,
+      "mergeable": "MERGEABLE",
+      "at": 1797297768422
+     },
+     "gate": {
+      "hash": "72c962e7f256e521",
+      "fails": 2,
+      "failed": [
+       "PR #2350 head d72c870 시험 출력 없음"
+      ]
+     },
+     "judge": null,
+     "land": null,
+     "land_to": null,
+     "land_deploy": false,
+     "stall": null,
+     "waiting_on": [],
+     "live": false,
+     "role": "work",
+     "now": null,
+     "exited": null
+    },
+    {
+     "queue": "myrepo",
+     "id": "480",
+     "state": "inbox",
+     "file": "/Users/me/.queue/myrepo/inbox/480-붉은렌틸콩이-그림-카드로-열린다.md",
+     "mtime": 1797236838343.6294,
+     "title": "붉은렌틸콩이 그림 카드로 열린다",
+     "kind": null,
+     "top": "답",
+     "at": 1797236820000,
+     "summary": "PR 올림: https://github.com/myorg/myrepo/pull/2356",
+     "pr": "https://github.com/myorg/myrepo/pull/2356",
+     "repo": "myorg/myrepo",
+     "due": "2026-12-14T23:20:00.000Z",
+     "questions": [],
+     "auto_top": false,
+     "prereq": [],
+     "from": [],
+     "topic": "예시서비스 원료 카드",
+     "base": "stem/예시서비스-원료-카드",
+     "running": false,
+     "note": {
+      "at": 1797236773343,
+      "text": "판정: 주의 1\n- 완료 조건 9개 중 9개 근거 있음 · PR #2356 base stem/예시서비스-원료-카드, 3파일(cards: redlentil·names만 추가, papers: ref 3개 추가만), 테스트 62 passed\n- studies ref 5개 모두 근거 7개 안 · DCM 연구(Hinney 2022 렌틸 40%)는 bad 주의로, NT-proBNP 무변화까지 써서 완두콩 카드 방식과 맞음\n- 주의: [나중] Singh 2025를 good 으로 둠 — 렌틸콩은 4종 섞은 통콩류의 일부이고 15·45%는 대조와 차이 없어 30%만 유의. 스킬 표(원료·주성분 시험=good)에 딱 맞지 않아 neutral 로 바꿀 여지\n추천: 줄기 PR 에서 good/neutral 만 정하고 확인 · 근거 examplesvc-card SKILL.md:50-54, 카드 결과 표 1행",
+      "picks": {}
+     },
+     "review": 1797236740421,
+     "summary_html": null,
+     "short": "붉은렌틸콩 그림 카드",
+     "plan": {
+      "v": 1,
+      "title": "붉은렌틸콩 그림 카드 (480)",
+      "nodes": [
+       {
+        "id": "N1",
+        "name": "근거 논문 읽기",
+        "deps": [],
+        "st": "PASS",
+        "ac": "7개 ref 초록 확인",
+        "ev": "7 ref 초록·PMC 본문 확인(Singh 통콩류=완두·핀토·병아리콩+렌틸)"
+       },
+       {
+        "id": "N2",
+        "name": "테스트 먼저",
+        "deps": [
+         "N1"
+        ],
+        "st": "PASS",
+        "ac": "cards.redlentil·names·ref 검사·item.card 서비스 검사 추가, 실패 확인",
+        "ev": "붉은렌틸콩 테스트 2개 추가, 2 failed"
+       },
+       {
+        "id": "N3",
+        "name": "카드·논문 추가",
+        "deps": [
+         "N2"
+        ],
+        "st": "PASS",
+        "ac": "cards.redlentil+result, rich-papers 복사, examplesvc 테스트 모두 통과",
+        "ev": "examplesvc jest 2 suites 62 passed, commit 42d6eb13b"
+       },
+       {
+        "id": "N4",
+        "name": "그림 2장",
+        "deps": [
+         "N3"
+        ],
+        "st": "PASS",
+        "ac": "360×360·1125×1248 그림이 drafts/redlentil 에",
+        "ev": "redlentil-thumb 360×360, redlentil-fig 1125×1248 (sips)"
+       },
+       {
+        "id": "N5",
+        "name": "검토 페이지",
+        "deps": [
+         "N3"
+        ],
+        "st": "PASS",
+        "ac": "publish_review.py 출력 #stem-redlentil",
+        "ev": "publish_review.py → …/pet-cards/#stem-redlentil, 페이지에 고친 문장 반영 확인"
+       },
+       {
+        "id": "N6",
+        "name": "리뷰",
+        "deps": [
+         "N3"
+        ],
+        "st": "PASS",
+        "ac": "다른 회사 모델 리뷰 1회",
+        "ev": "openai-codex review 4건: 실험 조건 누락 2건 고침(c커밋), good 판정·본문 인용은 가정으로 남김"
+       },
+       {
+        "id": "N7",
+        "name": "draft PR",
+        "deps": [
+         "N4",
+         "N5",
+         "N6"
+        ],
+        "st": "PASS",
+        "ac": "base stem/예시서비스-원료-카드, diff 3파일, 시험 출력 캡처",
+        "ev": "PR #2356 draft, base stem/예시서비스-원료-카드, 3파일"
+       }
+      ]
+     },
+     "session": "q-myrepo-480",
+     "talking": false,
+     "queued": 0,
+     "evidence": "ok",
+     "result_hash": "f916be3832091ed6",
+     "check": {
+      "verdict": "확인함",
+      "memo": "러너: 주의 없음 · 증거 있음 · #2356 CI 없음 · head afa8c19 시험 출력 exit 0",
+      "at": "2026-12-14T08:27:04.841Z",
+      "head": "afa8c19b06648bee40b657d41dafddc33a89e681",
+      "hash": "f916be3832091ed6",
+      "by": "runner",
+      "ack": "Singh 2025를 good 으로 둠 — 렌틸콩은 4종 섞은 통콩류의 일부이고 15·45%는 대조와 차이 없어 30%만 유의. 스킬 표(원료·주성분 시험=good)에 딱 맞지 않아 neutral 로 바꿀 여지",
+      "acked": "주의 1",
+      "ack_for": 1797236773344
+     },
+     "reserve": null,
+     "reserve_stop": null,
+     "chief_asked": false,
+     "caution": null,
+     "caution_deploy": false,
+     "caution_n": 0,
+     "evidence_n": {
+      "ok": 9,
+      "total": 9
+     },
+     "ci": {
+      "pr": "https://github.com/myorg/myrepo/pull/2356",
+      "head": "afa8c19b06648bee40b657d41dafddc33a89e681",
+      "state": "none",
+      "total": 0,
+      "done": 0,
+      "pending": [],
+      "failed": [],
+      "since": null,
+      "files": 3,
+      "mergeable": "CONFLICTING",
+      "at": 1797297769058
+     },
+     "gate": {
+      "hash": "f916be3832091ed6",
+      "fails": 0
+     },
+     "judge": null,
+     "land": null,
+     "land_to": null,
+     "land_deploy": false,
+     "stall": null,
+     "waiting_on": [],
+     "live": false,
+     "role": "work",
+     "now": null,
+     "exited": null
+    },
+    {
+     "queue": "myrepo",
+     "id": "490",
+     "state": "inbox",
+     "file": "/Users/me/.queue/myrepo/inbox/490-병아리콩이-그림-카드로-열린다.md",
+     "mtime": 1797242334741.9983,
+     "title": "병아리콩이 그림 카드로 열린다",
+     "kind": "result",
+     "top": "결과",
+     "at": 1797242220000,
+     "summary": "병아리콩 그림 카드(cards.chickpea)를 넣고 names 에 병아리콩→chickpea 를 더했다 · 검토 페이지 https://me-macbookpro.taile6a3a7.ts.net/pet-cards/#stem-chickpea 그림 /Users/me/examplesvc-card-drafts/chickpea/chickpea-thumb.jpg · /Users/me/examplesvc-card-drafts/chickpea/chickpea-fig.jpg · 시안 /Users/me/.queue/myrepo/captures/490-chickpea-asis-tobe.png · 시험 /Users/me/.queue/myrepo/captures/490-test-examplesvc-fdb9612.txt (68/68, 기준 가지 merge 뒤) 못 한 것 없음 (S3 올리기는 범위 밖)",
+     "pr": "https://github.com/myorg/myrepo/pull/2351",
+     "repo": "myorg/myrepo",
+     "due": "2026-12-15T01:20:00.000Z",
+     "questions": [],
+     "auto_top": true,
+     "prereq": [],
+     "from": [],
+     "topic": "예시서비스 원료 카드",
+     "base": "stem/예시서비스-원료-카드",
+     "running": false,
+     "note": {
+      "at": 1797242284927,
+      "text": "판정: 확인해도 됨\n- 완료 조건 9개 중 9개 근거 있음 · 새 head fdb9612(해조오일 #2354 merge), base stem/예시서비스-원료-카드, MERGEABLE, 줄기 최신 포함, 시험 68/68 exit 0\n- 충돌 풀이 직접 대조: 줄기의 카드·names·지면(귀리·청어·해조오일 포함) 빠지거나 바뀐 것 없음. 더해진 것은 chickpea·병아리콩·지면 4개뿐, spec 은 더하기만\n- chickpea 카드는 앞 검토 커밋 a566a4d 와 같음. ref 6개 지면 모두 examplesvc-papers 와 같은 값. 문구는 Reilly 2021 원문과 맞음\n추천: 같은 줄기에 열린 카드 PR 4개(#2350·#2351·#2352·#2356)가 서로 충돌해 돌려보냄이 반복된다 → 이 PR 을 바로 머지하고 나머지는 한 번에 하나씩 머지",
+      "picks": {}
+     },
+     "review": 1797242264354,
+     "summary_html": null,
+     "short": "병아리콩 그림 카드",
+     "plan": {
+      "v": 1,
+      "title": "490 병아리콩 그림 카드",
+      "nodes": [
+       {
+        "id": "N1",
+        "name": "카드·names·papers + 테스트",
+        "deps": [],
+        "st": "PASS",
+        "ac": "cards.chickpea·names 병아리콩→chickpea·result·근거 ref 검사 통과",
+        "ev": "jest -t 병아리콩 카드 테스트 통과(먼저 실패 확인)"
+       },
+       {
+        "id": "N2",
+        "name": "바코드 item.card 단위 테스트",
+        "deps": [
+         "N1"
+        ],
+        "st": "PASS",
+        "ac": "바코드 결과 병아리콩 항목에 item.card 실림",
+        "ev": "바코드 gut 항목 병아리콩 item.card 테스트 통과"
+       },
+       {
+        "id": "N3",
+        "name": "기존 examplesvc 테스트",
+        "deps": [
+         "N2"
+        ],
+        "st": "PASS",
+        "ac": "npx jest barcode-examplesvc 모두 통과",
+        "ev": "62/62 · captures/490-test-examplesvc-be8f19f.txt exit 0"
+       },
+       {
+        "id": "N4",
+        "name": "그림 2장",
+        "deps": [],
+        "st": "PASS",
+        "ac": "~/examplesvc-card-drafts/chickpea/ 360×360·1125×1248",
+        "ev": "sips: thumb 360x360 · fig 1125x1248"
+       },
+       {
+        "id": "N5",
+        "name": "검토 페이지",
+        "deps": [
+         "N3"
+        ],
+        "st": "PASS",
+        "ac": "publish_review.py 출력에 #stem-chickpea",
+        "ev": "publish_review.py → https://me-macbookpro.taile6a3a7.ts.net/pet-cards/#stem-chickpea"
+       },
+       {
+        "id": "N6",
+        "name": "리뷰",
+        "deps": [
+         "N3"
+        ],
+        "st": "PASS",
+        "ac": "다른 회사 모델 리뷰 1회",
+        "ev": "pi-role review(1회는 과부하 오류, 재시도 52초) · 압출·교차 조건 고침, 460a 지면 복사"
+       },
+       {
+        "id": "N7",
+        "name": "draft PR",
+        "deps": [
+         "N6"
+        ],
+        "st": "PASS",
+        "ac": "base stem/예시서비스-원료-카드 · diff 3파일 안",
+        "ev": "PR #2351 draft · base stem/예시서비스-원료-카드 · 3파일"
+       }
+      ]
+     },
+     "session": "q-myrepo-490",
+     "talking": false,
+     "queued": 0,
+     "evidence": "none",
+     "result_hash": "ad710ee5a9a7e8b7",
+     "check": {
+      "verdict": "미검증",
+      "memo": "CI 없음, 시험 출력 68/68 exit 0(fdb9612) · 파일 3개 범위 안 · base stem/예시서비스-원료-카드 맞음(gh) · 완료 조건 9개 중 결과에 8번(PR base)·9번(검토 페이지 publish_review.py 출력) 증거 없음. 페이지는 200, chickpea 8곳 있음",
+      "at": "2026-12-14T15:44:29.704Z",
+      "head": "fdb96123676c6818d3c034d2f3ff814bad36766e",
+      "hash": "ad710ee5a9a7e8b7",
+      "by": "chief"
+     },
+     "reserve": null,
+     "reserve_stop": null,
+     "chief_asked": true,
+     "caution": null,
+     "caution_deploy": false,
+     "caution_n": 0,
+     "evidence_n": {
+      "ok": 0,
+      "total": 0
+     },
+     "ci": {
+      "pr": "https://github.com/myorg/myrepo/pull/2351",
+      "head": "fdb96123676c6818d3c034d2f3ff814bad36766e",
+      "state": "none",
+      "total": 0,
+      "done": 0,
+      "pending": [],
+      "failed": [],
+      "since": null,
+      "files": 3,
+      "mergeable": "MERGEABLE",
+      "at": 1797297769798
+     },
+     "gate": {
+      "hash": "ad710ee5a9a7e8b7",
+      "fails": 0
+     },
+     "judge": null,
+     "land": null,
+     "land_to": null,
+     "land_deploy": false,
+     "stall": null,
+     "waiting_on": [],
+     "live": false,
+     "role": "work",
+     "now": null,
+     "exited": null
+    },
+    {
+     "queue": "myrepo",
+     "id": "500",
+     "state": "inbox",
+     "file": "/Users/me/.queue/myrepo/inbox/500-사스카툰베리가-그림-카드로-열린다.md",
+     "mtime": 1797238251519.445,
+     "title": "사스카툰베리가 그림 카드로 열린다",
+     "kind": "question",
+     "top": "질문",
+     "at": 1797238200000,
+     "summary": "### 결정할 주의 검토가 결정이 필요한 주의를 달았다. 러너는 정하지 않고 주인에게 올린다 - - 못 한 것: 쓸 모델 없음 · q-checker · anthropic/claude-opus-5-5:medium 「429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"This request would exceed your account's rate limit. P」 해제 모름 · openai-codex/gpt-6.2-sol:xhigh 「Codex error: The usage limit has been reached」 해제 모름 · devin/claude-opus-5-5:xhigh 쓸 수 없음",
+     "pr": "https://github.com/myorg/myrepo/pull/2352",
+     "repo": "myorg/myrepo",
+     "due": "2026-12-15T03:20:00.000Z",
+     "questions": [
+      {
+       "label": "결정할 주의",
+       "prompt": "검토가 결정이 필요한 주의를 달았다. 러너는 정하지 않고 주인에게 올린다 - - 못 한 것: 쓸 모델 없음 · q-checker · anthropic/claude-opus-5-5:medium 「429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"This request would exceed your account's rate limit. P」 해제 모름 · openai-codex/gpt-6.2-sol:xhigh 「Codex error: The usage limit has been reached」 해제 모름 · devin/claude-opus-5-5:xhigh 쓸 수 없음",
+       "options": [
+        {
+         "key": "A",
+         "label": "일꾼에게 맡긴다",
+         "desc": "이 대화로 답을 보내면 일꾼이 이어서 한다",
+         "rec": true,
+         "end": false
+        },
+        {
+         "key": "B",
+         "label": "그만둔다",
+         "desc": "끝으로 보낸다",
+         "rec": false,
+         "end": true
+        }
+       ]
+      }
+     ],
+     "auto_top": true,
+     "prereq": [],
+     "from": [],
+     "topic": "예시서비스 원료 카드",
+     "base": "stem/예시서비스-원료-카드",
+     "running": false,
+     "note": {
+      "at": 1797238251451,
+      "text": "판정: 검토 못 함\n- 못 한 것: 쓸 모델 없음 · q-checker · anthropic/claude-opus-5-5:medium 「429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"This request would exceed your account's rate limit. P」 해제 모름 · openai-codex/gpt-6.2-sol:xhigh 「Codex error: The usage limit has been reached」 해제 모름 · devin/claude-opus-5-5:xhigh 쓸 수 없음",
+      "picks": {}
+     },
+     "review": 1797238177364,
+     "summary_html": null,
+     "short": "사스카툰베리 그림 카드",
+     "plan": {
+      "v": 1,
+      "title": "사스카툰베리 그림 카드",
+      "nodes": [
+       {
+        "id": "N1",
+        "name": "카드·names 추가",
+        "deps": [],
+        "st": "PASS",
+        "ac": "cards.saskatoon이 있고 names의 사스카툰베리가 saskatoon을 가리킨다 · spec 통과",
+        "ev": "사스카툰베리 test 2개 통과(데이터 없을 때 2 failed)"
+       },
+       {
+        "id": "N2",
+        "name": "result 연구 상자",
+        "deps": [
+         "N1"
+        ],
+        "st": "PASS",
+        "ac": "cards.saskatoon.result가 studies 중 하나의 내용이다",
+        "ev": "result = Raj 2021(PMID 34459008) studies[0] 문장, toBe 검사"
+       },
+       {
+        "id": "N3",
+        "name": "rich-papers 복사",
+        "deps": [
+         "N1"
+        ],
+        "st": "PASS",
+        "ac": "studies ref 모두 rich-papers에 있고 근거 밖 논문 없음",
+        "ev": "rich-papers 에 3편 복사(2편은 크랜베리로 이미 있음), 허용 ref 검사 통과"
+       },
+       {
+        "id": "N4",
+        "name": "item.card 서비스 테스트",
+        "deps": [
+         "N1"
+        ],
+        "st": "PASS",
+        "ac": "바코드 결과 사스카툰베리 항목에 item.card",
+        "ev": "barcodeSample immune 항목 item.card toEqual 통과"
+       },
+       {
+        "id": "N5",
+        "name": "그림 2장",
+        "deps": [
+         "N2"
+        ],
+        "st": "PASS",
+        "ac": "360×360·1125×1248 그림이 drafts/saskatoon에 있다",
+        "ev": "sips: 360×360, 1125×1248; 썸네일 적자색 가지와 큰 그림 실험 쥐 육안 확인"
+       },
+       {
+        "id": "N6",
+        "name": "기존 examplesvc 테스트",
+        "deps": [
+         "N3",
+         "N4"
+        ],
+        "st": "PASS",
+        "ac": "npx jest barcode-examplesvc 모두 통과",
+        "ev": "새 head 304232d: 2 suites·64/64 통과, exit 0"
+       },
+       {
+        "id": "N7",
+        "name": "검토 페이지",
+        "deps": [
+         "N6"
+        ],
+        "st": "PASS",
+        "ac": "publish_review.py 출력 #stem-saskatoon",
+        "ev": "publish_review.py exit 0, #stem-saskatoon 및 그림 5개 확인"
+       },
+       {
+        "id": "N8",
+        "name": "리뷰",
+        "deps": [
+         "N6"
+        ],
+        "st": "PASS",
+        "ac": "다른 회사 모델 리뷰 1회",
+        "ev": "gpt-6.1-sol 리뷰: 시험 조건과 혈압 상승 bad 반영"
+       },
+       {
+        "id": "N9",
+        "name": "draft PR",
+        "deps": [
+         "N8"
+        ],
+        "st": "PASS",
+        "ac": "base stem/예시서비스-원료-카드, diff 3파일",
+        "ev": "줄기 52654a2를 PR 브랜치에 merge, GitHub MERGEABLE. base·3파일 유지"
+       }
+      ]
+     },
+     "session": "q-myrepo-500",
+     "talking": false,
+     "queued": 0,
+     "evidence": null,
+     "result_hash": null,
+     "check": null,
+     "reserve": null,
+     "reserve_stop": null,
+     "chief_asked": false,
+     "caution": "검토 못 함",
+     "caution_deploy": false,
+     "caution_n": 1,
+     "evidence_n": null,
+     "ci": {
+      "pr": "https://github.com/myorg/myrepo/pull/2352",
+      "head": "304232dba188f04575b0c25a5380dea34611b15b",
+      "state": "none",
+      "total": 0,
+      "done": 0,
+      "pending": [],
+      "failed": [],
+      "since": null,
+      "files": 3,
+      "mergeable": "MERGEABLE",
+      "at": 1797238250675
+     },
+     "gate": {
+      "hash": "d223400bdcd5532f",
+      "fails": 0
+     },
+     "judge": null,
+     "land": null,
+     "land_to": null,
+     "land_deploy": false,
+     "stall": null,
+     "waiting_on": [],
+     "live": false,
+     "role": "work",
+     "now": null,
+     "exited": null
+    },
+    {
+     "queue": "myrepo",
+     "id": "460",
+     "state": "done",
+     "file": "/Users/me/.queue/myrepo/done/460-해조오일이-그림-카드로-열린다.md",
+     "mtime": 1797242052363.45,
+     "title": "해조오일이 그림 카드로 열린다",
+     "kind": null,
+     "top": "답",
+     "at": 1797242040000,
+     "summary": "",
+     "pr": "https://github.com/myorg/myrepo/pull/2354",
+     "repo": "myorg/myrepo",
+     "due": "2026-12-14T19:20:00.000Z",
+     "questions": [],
+     "auto_top": true,
+     "prereq": [],
+     "from": [],
+     "topic": "예시서비스 원료 카드",
+     "base": "stem/예시서비스-원료-카드",
+     "running": false,
+     "note": null,
+     "review": null,
+     "summary_html": null,
+     "short": "해조오일 그림 카드",
+     "plan": null,
+     "session": "q-myrepo-460",
+     "talking": false,
+     "queued": 0,
+     "evidence": null,
+     "result_hash": null,
+     "check": null,
+     "reserve": null,
+     "reserve_stop": null,
+     "chief_asked": false,
+     "caution": null,
+     "caution_deploy": false,
+     "caution_n": 0,
+     "evidence_n": null,
+     "ci": null,
+     "gate": null,
+     "judge": null,
+     "land": null,
+     "land_to": null,
+     "land_deploy": false,
+     "stall": null
+    },
+    {
+     "queue": "myrepo",
+     "id": "470",
+     "state": "done",
+     "file": "/Users/me/.queue/myrepo/done/470-청어가-그림-카드로-열린다.md",
+     "mtime": 1797241754253.8955,
+     "title": "청어가 그림 카드로 열린다",
+     "kind": null,
+     "top": "답",
+     "at": 1797241740000,
+     "summary": "",
+     "pr": "https://github.com/myorg/myrepo/pull/2355",
+     "repo": "myorg/myrepo",
+     "due": "2026-12-14T21:20:00.000Z",
+     "questions": [],
+     "auto_top": true,
+     "prereq": [],
+     "from": [],
+     "topic": "예시서비스 원료 카드",
+     "base": "stem/예시서비스-원료-카드",
+     "running": false,
+     "note": null,
+     "review": null,
+     "summary_html": null,
+     "short": "청어 그림 카드",
+     "plan": null,
+     "session": "q-myrepo-470",
+     "talking": false,
+     "queued": 0,
+     "evidence": null,
+     "result_hash": null,
+     "check": null,
+     "reserve": null,
+     "reserve_stop": null,
+     "chief_asked": false,
+     "caution": null,
+     "caution_deploy": false,
+     "caution_n": 0,
+     "evidence_n": null,
+     "ci": null,
+     "gate": null,
+     "judge": null,
+     "land": null,
+     "land_to": null,
+     "land_deploy": false,
+     "stall": null
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Interactively install all or selected dotagents components."""
+
+import argparse
+import pathlib
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent
+COMPONENTS = ["skills", "subagents", "hooks", "commands", "instructions", "pi-config", "bin", "lazygit"]
+AGENTS = ["claude", "cursor", "grok", "codex", "agents", "pi"]
+
+
+def parse_selection(value, options):
+    tokens = value.replace(",", " ").split()
+    if not tokens or any(token.lower() in {"a", "all", "*"} for token in tokens):
+        return options
+
+    selected = []
+    for token in tokens:
+        if token.isdigit() and 1 <= int(token) <= len(options):
+            name = options[int(token) - 1]
+        elif token in options:
+            name = token
+        else:
+            raise ValueError(f"unknown selection: {token}")
+        if name not in selected:
+            selected.append(name)
+    return selected
+
+
+def choose(label, options):
+    print(f"\n{label}")
+    for index, option in enumerate(options, 1):
+        print(f"  {index}) {option}")
+    while True:
+        try:
+            return parse_selection(input("선택 (쉼표 구분, Enter=전체): ").strip(), options)
+        except ValueError as error:
+            print(f"  ! {error}")
+
+
+def selected(value, options, label):
+    return parse_selection(value, options) if value else choose(label, options)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--all", action="store_true", help="install everything")
+    parser.add_argument("--components", help="comma-separated component names")
+    parser.add_argument("--agents", help="comma-separated agent names")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+
+    try:
+        components = COMPONENTS if args.all else selected(
+            args.components, COMPONENTS, "구성요소"
+        )
+        agents = AGENTS if args.all else selected(args.agents, AGENTS, "에이전트")
+    except ValueError as error:
+        parser.error(str(error))
+
+    command = [
+        "bash", str(ROOT / "install.sh"),
+        "--components", ",".join(components),
+        "--agents", ",".join(agents),
+    ]
+    if args.dry_run:
+        command.append("--dry-run")
+    subprocess.run(command, check=True)
+
+    if args.dry_run:
+        return
+
+    print("\n✓ dotagents install complete")
+
+
+if __name__ == "__main__":
+    main()
