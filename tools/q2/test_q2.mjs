@@ -268,7 +268,7 @@ test('tool call args carry the card ID and beat focus', () => {
   assert.deepEqual(t.tag({ type: 'tool_execution_end', toolCallId: 'c1', result: {} }), ['myrepo/410']);
   assert.deepEqual(t.tag({ type: 'message_end' }), ['myrepo/040']);
   assert.deepEqual(t.tag({ type: 'tool_execution_start', toolCallId: 'c2', args: { command: 'q brief --json' } }), ['myrepo/040']);
-  assert.deepEqual(extractCards('homebox/dotagents/350 https://github.com/o/r/pull/805 #2307'), ['dotagents/350']);
+  assert.deepEqual(extractCards('homeserv/dotagents/350 https://github.com/o/r/pull/805 #2307'), ['dotagents/350']);
   assert.deepEqual(t.newsCards('myrepo/040 결과, myrepo/410 질문'), ['myrepo/040', 'myrepo/410']);
 });
 
@@ -407,7 +407,7 @@ import { cols } from '../q/tui.mjs';
 import { createSidebar, runAction, execQ, rowLine, titleOf, turnText, whenOf } from './sidebar.mjs';
 const T0 = 1_800_000_000_000;
 const sbMachines = () => [
-  { name: 'homebox', link: { state: 'live', at: T0 - 1000 }, unread: ['myrepo/410'], snap: { queues: [
+  { name: 'homeserv', link: { state: 'live', at: T0 - 1000 }, unread: ['myrepo/410'], snap: { queues: [
     { name: 'myrepo', stems: [{ branch: 'stem/앱푸시-등록-고도화', kind: '줄기', topic: '앱푸시 등록 고도화', count: 3, ids: ['030', '040', '050'] }], items: [
       { id: '050', state: 'inbox', short: '푸시 취소 버튼', ci: { state: 'pending', since: T0 - 3 * 60e3 } },
       { id: '040', state: 'inbox', short: '푸시 미리보기·임시 저장' },
@@ -450,7 +450,7 @@ test('사이드바: 상태로 묶은 목록 — 맨 위 상태 한 줄, # 묶음
   assert.equal(sb2.selected.kind, 'decide');
   sb2.key('j'); assert.equal(sb2.selected.card, 'dotagents/350');
   sb2.key('ㅓ'); sb2.key({ name: 'enter' });
-  assert.deepEqual(opened, [{ machine: 'homebox', card: 'myrepo/040' }]);   // 끝난 030 은 숨는다
+  assert.deepEqual(opened, [{ machine: 'homeserv', card: 'myrepo/040' }]);   // 끝난 030 은 숨는다
   sb2.key('k'); sb2.key('k'); assert.equal(sb2.selected.kind, 'decide');
   // 새 큐 읽기 뒤에도 같은 카드에 머문다.
   to040(sb2); sb2.update(sbMachines().reverse()); assert.equal(sb2.selected.card, 'myrepo/040');
@@ -467,7 +467,7 @@ test('sidebar m → y calls q pr <card> --run with Q_FROM=owner', async () => {
   assert.equal(sb.key('m'), null); assert.equal(sb.mode, 'confirm');
   assert.match(sb.render({ width: 34 }).at(-1), /040 반영할까요\?  한다 · ❯안 한다/);
   const r = await sb.key('y');
-  assert.deepEqual(sent, [{ machine: 'homebox', req: { action: 'merge', card: 'myrepo/040', queue: 'myrepo', title: '푸시 미리보기·임시 저장' } }]);
+  assert.deepEqual(sent, [{ machine: 'homeserv', req: { action: 'merge', card: 'myrepo/040', queue: 'myrepo', title: '푸시 미리보기·임시 저장' } }]);
   assert.equal(fs.readFileSync(log, 'utf8'), 'owner pr myrepo/040 --run\n');
   assert.ok(r.ok); assert.equal(sb.mode, 'list');
   assert.match(sb.status, /q pr myrepo\/040 --run → myrepo\/040 머지함/);
@@ -902,7 +902,7 @@ const lsMachines = () => [{ name: '로컬', link: { state: 'live', at: L_T }, sn
   { name: 'myrepo', stems: [{ branch: 'stem/예시서비스', topic: '예시서비스 원료 카드', ids: ['520'], exportable: true }], items: [
     { id: '520', state: 'done', title: '원료 카드', mtime: at(9, 5) },
     { id: '530', state: 'todo', running: true, title: '첫구매 카드 구매자 수', mtime: new Date(2026, 11, 14, 10, 58).getTime() }] }] } },
-  { name: 'homebox', link: { state: 'live', at: L_T }, snap: { queues: [
+  { name: 'homeserv', link: { state: 'live', at: L_T }, snap: { queues: [
     { name: 'moss', items: [{ id: '160', state: 'todo', running: true, title: '기기 간 캔버스 동기화', mtime: at(11, 12) }] }] } }];
 
 test('목록: 진행 중 3장이면 상태 줄이 맨 위 한 번만 「내 차례 없음. 일꾼 3명이 일하는 중.」이다', () => {
@@ -930,7 +930,7 @@ test('목록: 줄마다 「HH:MM 제목 @큐/번호 꼬리」, 묶음 순서 · 
     '',
     ' # 작업 중',
     ' 11:40 러너가 이어 갈 카드가 정할 것에 안 뜸 @dotagents/460',
-    ' 11:12 기기 간 캔버스 동기화 @moss/160 homebox',
+    ' 11:12 기기 간 캔버스 동기화 @moss/160 homeserv',
     ' 12/14 첫구매 카드 구매자 수 @myrepo/530',
     '',
     ' # 기다림',
@@ -1176,7 +1176,7 @@ test('결정 판: 맨 위가 묻는 말이고, 답 셋에 고르면 일어날 �
   const plain = briefLines(dpBox(DP_PLAIN, DP_PLAIN_BODY), 72, { now: DP_T });
   assert.ok(plain.includes('운영에 내보낼까요?') && plain.includes('한 일    목록 정렬을 고쳤다') && plain.includes('❯ 내보내기          바로 나가요'), plain.join('\n'));
   assert.ok(!plain.some((l) => /눌러 볼 곳|정한 것/.test(l)));
-  const remote = briefLines({ ...dpBox(), body: null, local: false, machine: 'homebox' }, 72, { now: DP_T });
+  const remote = briefLines({ ...dpBox(), body: null, local: false, machine: 'homeserv' }, 72, { now: DP_T });
   assert.ok(remote.includes('운영에 내보낼까요?') && remote.includes('❯ 내보내기          바로 나가요'), remote.join('\n'));
 });
 

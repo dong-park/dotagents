@@ -13,7 +13,7 @@ const BOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "bot.mjs");
 // 모델 역할·한도 상태와 로그인 열쇠도 지운다. 일꾼 모델 고르기가 이 기기의 것을 읽지 않는다.
 const OUTSIDE = ["BOT_ID", "BOT_ROOT", "BOT_TERM", "BOT_GH", "BOT_PI", "REX_BLOCK", "PI_CODING_AGENT_DIR",
   "AGENT_MODEL_ROLES", "AGENT_MODEL_ROLE", "AGENT_MODEL_AUTHOR", "AGENT_MODEL_REPORT", "AGENT_MODEL_STATE_DIR", "ANTHROPIC_API_KEY", "PI_PROVIDER", "PI_MODEL"];
-const cleanEnv = (extra) => { const env = { ...process.env }; for (const k of OUTSIDE) delete env[k]; return { ...env, ...extra }; };
+const cleanEnv = (extra) => { const env = { ...process.env, BOT_BOARD: "dong-park/4" }; for (const k of OUTSIDE) delete env[k]; return { ...env, ...extra }; };
 
 function world() {
   const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "bot-test-")));

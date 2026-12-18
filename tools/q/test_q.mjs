@@ -2168,7 +2168,7 @@ test("watch 는 읽기만 한다: 돌린 앞뒤로 큐 폴더 전체의 해시�
 });
 
 test("watch 좁은 칸: --width 60 이면 어느 줄도 60칸을 넘지 않고 넘치는 줄은 …로 잘린다", () => {
-  const w = watchSetup({ ls_machines: [{ name: "air", state: "unreachable", why: "cannot reach air: ssh: connect to host 100.64.0.2 port 22: Operation timed out" }] });
+  const w = watchSetup({ ls_machines: [{ name: "air", state: "unreachable", why: "cannot reach air: ssh: connect to host 100.111.222.33 port 22: Operation timed out" }] });
   const h = w.home();
   const long = "상담원이 초대로 가입하고 비밀번호를 되찾는다 그리고 아주 긴 제목이 이어진다";
   card(h, "myrepo", "inbox", "250", { title: long, top: "답", body: "하고 있니?", at: "2026-11-30 12:14", due: KST(2 * H) });
@@ -3351,8 +3351,8 @@ const RESULT_LAST = 1796086080000;
 test("관제판 오른쪽 판 줄바꿈: 띄어쓰기와 「/」 뒤에서만 접고, 칸보다 긴 낱말만 글자 단위로 끊는다", async () => {
   const { wrapText, cols: width } = await import("./tui.mjs");
   assert.deepEqual(wrapText("aaa bbb ccc", 7), ["aaa bbb", "ccc"]);
-  assert.deepEqual(wrapText("전체 출력을 /Users/me/.queue/myrepo/captures/290-test-68b7037.txt로 남긴다", 56),
-    ["전체 출력을", "/Users/me/.queue/myrepo/captures/", "290-test-68b7037.txt로 남긴다"], "한 줄보다 긴 경로는 새 줄에서 「/」 뒤로 접는다");
+  assert.deepEqual(wrapText("전체 출력을 /Users/someuser/.queue/myrepo/captures/290-test-68b7037.txt로 남긴다", 56),
+    ["전체 출력을", "/Users/someuser/.queue/myrepo/captures/", "290-test-68b7037.txt로 남긴다"], "한 줄보다 긴 경로는 새 줄에서 「/」 뒤로 접는다");
   assert.deepEqual(wrapText("내가 다시 돌린 vitest 1671/1671·lint·tsc 통과", 24), ["내가 다시 돌린 vitest", "1671/1671·lint·tsc 통과"], "한 줄에 들어가는 낱말은 「/」에서 끊지 않는다");
   assert.deepEqual(wrapText("하나 둘 · 셋", 8), ["하나", "둘 · 셋"], "「·」로 줄을 시작하지 않는다");
   assert.deepEqual(wrapText("aa bbbbbb ·", 10, 7), ["aa bbbbbb", "·"], "데려갈 낱말이 이어진 줄 칸을 넘으면 데려가지 않는다");
@@ -3392,7 +3392,7 @@ test("관제판 오른쪽 판 줄바꿈: 290 대화를 61칸 판으로 그리면
   }
   // 본문은 머리줄 「이름 · 시각」 아래 들이지 않는다. 라벨 열·목록 머리 들여쓰기는 그대로다.
   const rows = shots.view.chat;
-  const at = rows.findIndex((l) => /^전체 출력 +\/Users\/me\/\.queue\/myrepo\/captures\/$/.test(l));
+  const at = rows.findIndex((l) => /^전체 출력 +\/Users\/someuser\/\.queue\/myrepo\/captures\/$/.test(l));
   assert.ok(at >= 0, rows.join("\n"));
   const col = cols(rows[at].slice(0, rows[at].indexOf("/Users")));
   assert.equal(col, 12, "값 열은 가장 긴 라벨(눌러 볼 것) 뒤 두 칸이다");
@@ -4113,7 +4113,7 @@ test("q ok 는 카드를 끝으로 옮길 때 파일 시각을 새로 찍는다.
 // 장면 n 을 시안과 같은 창(140칸 × 46줄)에 그린다. 시안은 끝 카드 줄이 보이는 판이라 d 를 누른 상태(done)다. 고른 카드의 대화는 시안의 q chat 이고, 대화가 없는 카드의 purpose 는 시안의 스펙 「목적」이다.
 async function sceneBoard(n, opts = {}) {
   const sc = ONE[n - 1], [ck, cid] = sc.chat, ref = ck.replace("|", "/"), [queue, id] = ref.split("/");
-  return boardOf({ ...sc, window: sc.W, ago: sc.homebox === "9초 전" ? 9000 : 5000 },
+  return boardOf({ ...sc, window: sc.W, ago: sc.homeserv === "9초 전" ? 9000 : 5000 },
     { chats: { [`${sc.self}|${ck}`]: { ...ONE_CHATS[cid], purpose: ONE_SPEC[ref] ?? null } }, sel: { machine: sc.self, queue, id }, done: true, ...opts });
 }
 
@@ -7892,11 +7892,11 @@ test("머지 무리 ⑥ (D6) 40칸에서 3장을 고르고 r 이면 확인 줄�
 test("머지 무리 ⑦ (D7) 40칸 자동 목록: 긴 기기 이름은 점 앞 8칸으로 줄고 「한 일」이 기기 앞이라 보인다", async () => {
   const sc = structuredClone(MG_SCENE);
   sc.read[0].snap.auto = [{ at: T0 - 60e3, queue: "a", id: "020", title: "머지 하나", did: "끝으로 보냄", because: "PR 이 머지됐다" }];
-  sc.read[0].machine = sc.self = "my-mac.tail1234.ts.net";
+  sc.read[0].machine = sc.self = "someuser-macbook-pro.tail1234.ts.net";
   const Z = await boardOf(sc, { W: 40, H: 24, keys: ["G", "enter"] });
   const row = Z.plain.find((l) => /끝으로 보냄/.test(l));
   assert.ok(row, Z.plain.join("\n"));
-  assert.match(row, /끝으로 보냄 +donghwa… · 020/);
+  assert.match(row, /끝으로 보냄 +someuse… · 020/);
   for (const l of Z.plain) assert.ok(cols(l) <= 40, `${cols(l)}칸: ${l}`);
 });
 

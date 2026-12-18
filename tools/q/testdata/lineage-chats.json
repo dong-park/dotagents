@@ -1,0 +1,945 @@
+{
+ "120": {
+  "queue": "dotagents",
+  "id": "120",
+  "state": "inbox",
+  "session": "q-dotagents-120",
+  "busy": null,
+  "last": null,
+  "queued": [],
+  "items": [
+   {
+    "at": 1796093580000,
+    "kind": "question",
+    "text": "### 진행\n이 제안을 진행할까? 진행하면 이 파일을 스펙으로 삼아 일한다.\n- A: 진행한다 · 할 일로 보낸다\n- B: 하지 않는다 · 끝으로 보낸다 (끝)",
+    "questions": [
+     {
+      "label": "진행",
+      "prompt": "이 제안을 진행할까? 진행하면 이 파일을 스펙으로 삼아 일한다.",
+      "options": [
+       {
+        "key": "A",
+        "label": "진행한다",
+        "desc": "할 일로 보낸다",
+        "rec": false,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "하지 않는다",
+        "desc": "끝으로 보낸다",
+        "rec": false,
+        "end": true
+       }
+      ]
+     }
+    ],
+    "picks": {
+     "진행": "A"
+    }
+   },
+   {
+    "at": 1796093700000,
+    "kind": "bot",
+    "text": "판정: 주의 2\n- 근거 3개를 이 기기에서 다시 확인했다. `ctx project` 결과 두 폴더 unmapped, 출력 버림 main.js:369·tui.mjs:676, 같은 날 결정을 id 오름차순으로 세운 뒤 slice(0,3)(context PR #2 bin/ctx:995). #88·context #2 둘 다 아직 OPEN 이라 지금까지 빠진 결정은 없다\n- 주의: Herdr PR 단추도 경고를 버린다. main.js:403~407 이 `q pr --run --json` 결과에서 worktree 만 알리고 decisions.warning 은 보이지 않는다. 카드는 이 세 번째 길을 빠뜨렸다\n- 주의: 매핑은 #88 머지 전에 넣어야 한다. 끝난 카드의 결정은 되살리지 않는다(100 범위 밖). 또 nutrient-standards 를 ingredient 에 붙이면 recent_work:false 때문에 결정이 pi 에 안 보인다(PR #2 bin/ctx:1002)\n추천: A · pet-nutrition-sheet 는 acmeshop 가 맞아 보인다(README 3줄 「에이크미 … 시트」, 챗봇·건강리포트 근거). nutrient-standards 는 주인이 정한다. 정렬 고치기는 context PR #2 머지 전에 함께 넣을 수 있다"
+   },
+   {
+    "at": 1796094600000,
+    "kind": "answer",
+    "text": "",
+    "withNote": true
+   },
+   {
+    "at": 1796094631320,
+    "kind": "run",
+    "why": "talk"
+   },
+   {
+    "at": 1796094631321,
+    "kind": "tools",
+    "n": 10,
+    "last": "cat > /tmp/q120-ask.md <<'EOF'",
+    "end": 1796094713633
+   },
+   {
+    "at": 1796094660000,
+    "kind": "question",
+    "text": "### 매핑\n스펙에 완료 조건이 없어 결정부터 받는다. nutrient-standards·pet-nutrition-sheet 큐를 어느 프로젝트에 붙일까? (#88 은 오늘 12:10 머지됐고, 그 뒤 두 큐에서 끝난 카드는 없어 빠진 결정은 아직 없다)\n- A: 둘 다 acmeshop · 시트는 README 가 「에이크미 … 시트」, 기준값 표도 보호자 사료 라벨 비교라 같은 일이다. recent_work 가 켜져 결정이 pi 에 보인다 (추천)\n- B: 시트는 acmeshop, 기준값은 ingredient · 원료 판정과 같은 방식의 조사지만 ingredient 는 recent_work:false 라 결정이 pi 에 안 보인다\n- C: 시트는 acmeshop, 기준값은 새 프로젝트 · 따로 묶어 보지만 context/projects 에 파일이 하나 는다\n- D: 둘 다 붙이지 않는다 · 아래 경고만 고치고 두 큐 결정은 계속 남기지 않는다\n\n### 경고\n매핑이 없어 결정을 못 남길 때 무엇을 바꿀까? 지금은 q 출력 한 줄뿐이고 Herdr 확인·PR 단추와 q watch `o` 는 그 출력을 버린다\n- A: 세 곳에 경고 한 줄을 보인다 · Herdr 확인 단추, Herdr PR 단추, q watch `o` (추천)\n- B: 경고에 더해 결정을 decisions/ 에 프로젝트 없이 남긴다 · 빠지지는 않지만 pi 에 안 보이고 SCHEMA 를 바꾼다\n- C: 경고는 그대로 둔다 · 매핑만 한다\n\n### 정렬\n같은 날 결정을 카드 번호 숫자 내림차순으로 세우는 고치기를 어떻게 할까? 그 코드는 아직 OPEN 인 context PR #2(q-decisions)에만 있다\n- A: 이 카드에서 빼고 PR #2 머지 뒤 따로 한다 · 머지 안 된 PR 위에 쌓지 않는다 (추천)\n- B: PR #2 브랜치에 커밋을 더한다 · 머지 전에 함께 들어가지만 그 PR 의 확인한 head 가 바뀐다\n- C: 하지 않는다 · 하루 결정이 3개를 넘는 날이 드물다",
+    "questions": [
+     {
+      "label": "매핑",
+      "prompt": "스펙에 완료 조건이 없어 결정부터 받는다. nutrient-standards·pet-nutrition-sheet 큐를 어느 프로젝트에 붙일까? (#88 은 오늘 12:10 머지됐고, 그 뒤 두 큐에서 끝난 카드는 없어 빠진 결정은 아직 없다)",
+      "options": [
+       {
+        "key": "A",
+        "label": "둘 다 acmeshop",
+        "desc": "시트는 README 가 「에이크미 … 시트」, 기준값 표도 보호자 사료 라벨 비교라 같은 일이다. recent_work 가 켜져 결정이 pi 에 보인다",
+        "rec": true,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "시트는 acmeshop, 기준값은 ingredient",
+        "desc": "원료 판정과 같은 방식의 조사지만 ingredient 는 recent_work:false 라 결정이 pi 에 안 보인다",
+        "rec": false,
+        "end": false
+       },
+       {
+        "key": "C",
+        "label": "시트는 acmeshop, 기준값은 새 프로젝트",
+        "desc": "따로 묶어 보지만 context/projects 에 파일이 하나 는다",
+        "rec": false,
+        "end": false
+       },
+       {
+        "key": "D",
+        "label": "둘 다 붙이지 않는다",
+        "desc": "아래 경고만 고치고 두 큐 결정은 계속 남기지 않는다",
+        "rec": false,
+        "end": false
+       }
+      ]
+     },
+     {
+      "label": "경고",
+      "prompt": "매핑이 없어 결정을 못 남길 때 무엇을 바꿀까? 지금은 q 출력 한 줄뿐이고 Herdr 확인·PR 단추와 q watch `o` 는 그 출력을 버린다",
+      "options": [
+       {
+        "key": "A",
+        "label": "세 곳에 경고 한 줄을 보인다",
+        "desc": "Herdr 확인 단추, Herdr PR 단추, q watch `o`",
+        "rec": true,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "경고에 더해 결정을 decisions/ 에 프로젝트 없이 남긴다",
+        "desc": "빠지지는 않지만 pi 에 안 보이고 SCHEMA 를 바꾼다",
+        "rec": false,
+        "end": false
+       },
+       {
+        "key": "C",
+        "label": "경고는 그대로 둔다",
+        "desc": "매핑만 한다",
+        "rec": false,
+        "end": false
+       }
+      ]
+     },
+     {
+      "label": "정렬",
+      "prompt": "같은 날 결정을 카드 번호 숫자 내림차순으로 세우는 고치기를 어떻게 할까? 그 코드는 아직 OPEN 인 context PR #2(q-decisions)에만 있다",
+      "options": [
+       {
+        "key": "A",
+        "label": "이 카드에서 빼고 PR #2 머지 뒤 따로 한다",
+        "desc": "머지 안 된 PR 위에 쌓지 않는다",
+        "rec": true,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "PR #2 브랜치에 커밋을 더한다",
+        "desc": "머지 전에 함께 들어가지만 그 PR 의 확인한 head 가 바뀐다",
+        "rec": false,
+        "end": false
+       },
+       {
+        "key": "C",
+        "label": "하지 않는다",
+        "desc": "하루 결정이 3개를 넘는 날이 드물다",
+        "rec": false,
+        "end": false
+       }
+      ]
+     }
+    ],
+    "picks": {}
+   },
+   {
+    "at": 1796094780000,
+    "kind": "bot",
+    "text": "판정: 주의 2\n- 질문 3개의 근거를 확인했다. 두 폴더는 아직 unmapped다. 두 큐의 카드 8장은 모두 끝에 있고 「결정:」 줄이 0개라 빠진 결정이 없다. origin/main 에서도 Herdr 확인·PR 단추가 출력을 버린다(main.js:369·403~407). q watch `o` 는 tui.mjs:763 으로 줄이 옮겨졌다\n- 주의: #88 은 머지됐는데 context #2 는 아직 OPEN 이다. 100 의 추천 순서와 반대다. 지금 q ok 가 쓰는 결정 파일은 main 의 ctx sync 가 커밋하지 않아(sessions·daily 만) 이 기기에만 남고 pi 에도 안 보인다. #2 를 먼저 머지할 것\n- 주의: 매핑 A 로 ~/nutrient-standards 를 acmeshop 에 붙이면 ns_driver.sh 가 띄우는 일꾼 pi 세션도 acmeshop 최근 작업에 섞인다. ingredient 를 acmeshop 에서 뗀 까닭과 같다(mappings.yaml 원료 판정 주석). driver 가 11-27 뒤로 멈춰 있어 지금은 작다\n추천: 매핑 A · 경고 A · 정렬 A · 근거 시트 README 3줄과 BRIEF 1절 「보호자가 사료 라벨…」, SCHEMA 에서 decision 의 project 는 필수라 경고 B 는 SCHEMA 를 바꾼다, PR #2 는 확인한 head 그대로 머지하고 정렬은 새 제안으로 남긴다"
+   },
+   {
+    "at": 1796095200000,
+    "kind": "answer",
+    "text": "진행한다",
+    "withNote": true
+   },
+   {
+    "at": 1796095244223,
+    "kind": "run",
+    "why": "talk"
+   },
+   {
+    "at": 1796095244224,
+    "kind": "tools",
+    "n": 78,
+    "last": "cat > /tmp/q120-done.md <<'EOF'",
+    "end": 1796096138174
+   },
+   {
+    "at": 1796096100000,
+    "kind": "result",
+    "text": "영양 큐 두 개를 acmeshop 에 붙이고, 결정을 못 남긴 경고가 Herdr 확인·PR 단추와 q watch o 에 보인다\n캡처: /Users/someuser/.queue/dotagents/captures/120-q-watch-warning.png (q watch o 뒤 노란 경고 줄, 시험 데이터)\n못 한 것: Herdr 알림 화면은 캡처하지 않았다(모드 시험으로 확인). 같은 날 결정 순서는 dotagents/150 제안으로 뺐다\nPR: https://github.com/dong-park/dotagents/pull/90\nPR: https://github.com/dong-park/context/pull/3\n브랜치: q-decision-warning (dotagents), q-unmapped-queues (context)\n워크트리: /Users/someuser/.herdr/worktrees/dotagents/q-decision-warning\n워크트리: /Users/someuser/.herdr/worktrees/context/q-unmapped-queues\n눌러 볼 것: context#3 머지 뒤 `ctx project ~/nutrient-standards` → acmeshop / dotagents#90 머지 뒤 q watch 에서 매핑 없는 큐의 결정 카드를 o·y → 노란 「경고: … 결정 N개를 남기지 않았다」 줄 / Herdr 큐 창 「확인」 → 「결정을 남기지 못했다」 알림\n결정: 큐 nutrient-standards·pet-nutrition-sheet 의 결정은 acmeshop 프로젝트로 남긴다(context mappings.yaml, 2026-12-01 주인 답). 시트는 에이크미 영양 시트, 기준값 표는 보호자 사료 라벨 비교라 같은 일이다\n결정: q ok·q pr --run 이 결정을 못 남기면 그 경고를 Herdr 확인·PR 단추는 warning 알림, q watch o 는 노란 알림 줄로 보인다. q 출력 꼴은 그대로 두고 「경고:」 줄과 decisions.warning 을 읽는다\n완료 조건:\n- [x] ~/nutrient-standards·~/pet-nutrition-sheet(와 워크트리)가 acmeshop · 워크트리 bin/ctx project → acmeshop, ctx 시험 51/51, ctx check ok\n- [x] Herdr 확인 단추가 경고를 알림으로 보인다 · test_my_queue_decisions.cjs 통과(남겼거나 결정 없으면 알림 없음)\n- [x] Herdr PR 단추가 decisions.warning 을 알림으로 보인다 · 같은 시험, merge·finish 둘 다\n- [x] q watch o·:ok 뒤 경고가 보인다 · test_q.mjs 새 시험(노란 33색), test_q 128/128\n- [x] 다른 회사 모델 리뷰 · gpt-6.2-sol 은 한도 429, devin gemini-4-argon 은 지적 없음",
+    "images": [
+     {
+      "path": "/Users/someuser/.queue/dotagents/captures/120-q-watch-warning.png",
+      "name": "c8adae8d33e0fa4a.png",
+      "w": 1400,
+      "h": 1000
+     }
+    ]
+   },
+   {
+    "at": 1796096460000,
+    "kind": "bot",
+    "text": "판정: 확인해도 됨\n- 완료 조건 5개 중 5개 근거 있음. 다시 돌린 시험: test_q 128/128(건너뜀 0), test_my_queue_decisions 4개 PASS, 나머지 herdr 시험 모두 통과, context npm test 51/51(PR head 복사본). `ctx project` 결과는 ~/nutrient-standards·~/pet-nutrition-sheet·워크트리 모두 acmeshop다. 캡처에 노란 경고 줄이 보인다\n- 범위: 세 곳(Herdr 확인·PR 단추, q watch o)에 더해 같은 q ok 를 부르는 (끝) 답 두 길도 고쳤다. 정렬은 답대로 dotagents/150 으로 뺐다. #90 은 CLEAN, context #3 은 merge-tree 로 보면 main 과 충돌이 없다\n- 참고: context #3 머지 뒤 다음 flush 가 11-27 의 unmapped nutrient-standards 세션 7개를 acmeshop 로 다시 판정한다. acmeshop 에 더 새 세션이 13개라 최근 작업에는 안 뜬다. Herdr 알림은 실제 화면이 아니라 모드 시험으로만 확인했다\n추천: 두 PR 은 서로 기대지 않는다. context #3 을 먼저, dotagents #90 을 다음에 머지한다"
+   },
+   {
+    "at": 1796100060000,
+    "kind": "answer",
+    "text": "#92(130 관제판 한 줄 목록)가 main 에 머지됐습니다(2019a4f). PR #90 이 같은 파일(tools/q/tui.mjs, test_q.mjs, skills/queue/SKILL.md)을 고치니 origin/main 을 q-decision-warning 에 merge 해서 맞춰 주세요. rebase·force push 는 하지 마세요. q watch 경고 줄이 새 한 줄 목록 화면에서도 보이는지 캡처를 다시 찍어 주세요. 시험 전체 출력을 남겨 주세요: test_q.mjs → /Users/someuser/.queue/dotagents/captures/120-test-q-<새 head 7자>.txt, tools/herdr/test_my_queue_decisions.cjs → 120-test-herdr-<새 head 7자>.txt, context PR #3 head 의 npm test → 120-test-context-<context head 7자>.txt. Herdr 알림은 ~/dotagents/tools/herdr/bin/herdr-test 시험 창에서 띄워 herdr-test shot 으로 찍고, 끝나면 herdr-test do app.quit 으로 시험 창을 꺼 주세요. 사용자 Herdr 창은 건드리지 마세요. 결과에 두 PR 의 새 head 와 mergeable 상태를 붙여 주세요. 머지는 하지 마세요.",
+    "withNote": true
+   },
+   {
+    "at": 1796100108845,
+    "kind": "run",
+    "why": "talk"
+   },
+   {
+    "at": 1796100108846,
+    "kind": "tools",
+    "n": 61,
+    "last": "계획 갱신",
+    "end": 1796100668392
+   },
+   {
+    "at": 1796100600000,
+    "kind": "result",
+    "text": "#92 를 merge 해 맞췄고, 새 관제판과 Herdr 시험 창 모두에서 결정 경고가 보인다. 두 PR 다 MERGEABLE·CLEAN 이다\n캡처: /Users/someuser/.queue/dotagents/captures/120-q-watch-warning.png (새 한 줄 목록 120·160칸), /Users/someuser/.queue/dotagents/captures/120-herdr-warning.png (Herdr 시험 창 토스트)\n못 한 것: Herdr 에서 「확인」 버튼을 실제로 누르지는 않았다. 시험 창 전용 모드가 가짜 큐에서 q ok 를 부르고, 그 출력을 이 브랜치 my-queue 의 warnDecisions 에 줘서 토스트를 띄웠다\nPR: https://github.com/dong-park/dotagents/pull/90\nPR: https://github.com/dong-park/context/pull/3\n브랜치: q-decision-warning (dotagents), q-unmapped-queues (context)\n워크트리: /Users/someuser/.herdr/worktrees/dotagents/q-decision-warning\n워크트리: /Users/someuser/.herdr/worktrees/context/q-unmapped-queues\n눌러 볼 것: 두 캡처에서 노란 경고 줄과 「결정을 남기지 못했다」 토스트를 본다 / 시험 출력 3개의 맨 끝이 pass·exit 0 인지 본다 / context#3 을 먼저, dotagents#90 을 다음에 머지한다\n결정: 큐 nutrient-standards·pet-nutrition-sheet 의 결정은 acmeshop 프로젝트로 남긴다(context mappings.yaml, 2026-12-01 주인 답). 시트는 에이크미 영양 시트, 기준값 표는 보호자 사료 라벨 비교라 같은 일이다\n결정: q ok·q pr --run 이 결정을 못 남기면 경고를 Herdr 확인·PR 단추는 warning 알림, q watch o 는 노란 알림 줄로 보인다. q 경고 문장은 「경고: 결정 N개를 남기지 않았다. …」로 사실을 앞에 둔다. 새 관제판 알림이 오른쪽 칸 너비라 끝이 잘리기 때문이다\nPR 상태(2026-12-01 13:5x):\n- dotagents#90 head d9f09a79ced78081727410e37720cf33272c44a3 · MERGEABLE · CLEAN · draft\n- context#3 head 3db26a9c96103db5d3dccd8fab21d70f462ae08f · MERGEABLE · CLEAN · draft\n시험 출력:\n- /Users/someuser/.queue/dotagents/captures/120-test-q-d9f09a7.txt · 136/136, 건너뜀 0, exit 0\n- /Users/someuser/.queue/dotagents/captures/120-test-herdr-d9f09a7.txt · PASS 4, exit 0\n- /Users/someuser/.queue/dotagents/captures/120-test-context-3db26a9.txt · 51/51, exit 0\n이번에 한 것:\n- origin/main(2019a4f)을 q-decision-warning 에 merge(393de39). rebase·force push 없음. 충돌은 tui.mjs 한 곳: #92 가 noticeLine 을 없애고 알림을 오른쪽 칸 구분선에 그린다. 거기에 warn → 노랑을 옮겼다\n- 120칸에서 경고가 「경고: 큐 nutrient-standards 로 프로젝…」에서 잘려 문장 순서를 바꿨다(d9f09a7). 관제판 시험이 120칸에서 사실이 보이는지 본다\n- Herdr 시험 창은 herdr-test do app.quit 으로 껐다. 격리 시험 스페이스가 없어진 것과, 시험 창 mods 가 원래 링크로 돌아온 것을 확인했다. 사용자 Herdr 창은 건드리지 않았다\n완료 조건:\n- [x] ~/nutrient-standards·~/pet-nutrition-sheet(와 워크트리)가 acmeshop · ctx 시험 51/51(context#3 head)\n- [x] Herdr 확인 단추가 경고를 알림으로 보인다 · test_my_queue_decisions 통과, 시험 창 토스트 캡처\n- [x] Herdr PR 단추가 decisions.warning 을 알림으로 보인다 · 같은 시험(merge·finish)\n- [x] q watch o·:ok 뒤 경고가 보인다 · 새 한 줄 목록 120칸 시험·캡처, test_q 136/136\n- [x] 다른 회사 모델 리뷰 · 앞 회차 gemini-4-argon 지적 없음. merge 와 문장 순서 고치기는 다시 맡기지 않았다",
+    "images": [
+     {
+      "path": "/Users/someuser/.queue/dotagents/captures/120-herdr-warning.png",
+      "name": "fe4dad3646279bce.png",
+      "w": 2560,
+      "h": 1640
+     }
+    ]
+   }
+  ],
+  "purpose": null
+ },
+ "140": {
+  "queue": "dotagents",
+  "id": "140",
+  "state": "done",
+  "session": "q-dotagents-140",
+  "busy": null,
+  "last": null,
+  "queued": [],
+  "items": [
+   {
+    "at": 1796094031161,
+    "kind": "run",
+    "why": "start"
+   },
+   {
+    "at": 1796094031162,
+    "kind": "tools",
+    "n": 144,
+    "last": "q done <<'EOF'",
+    "end": 1796096515431
+   },
+   {
+    "at": 1796096460000,
+    "kind": "result",
+    "text": "일꾼·검토·리뷰·하위 에이전트가 모델 한도에 걸리면 pi/model-roles.json 의 같은 역할 다음 모델로 같은 대화를 잇는다\n가짜 모델 시험 출력: /Users/someuser/.queue/dotagents/captures/140-test-output.txt · 대화 화면: /Users/someuser/.queue/dotagents/captures/140-tui-fallback.txt · 실제 리뷰도 codex 한도 → devin/gpt-6-1-sol 로 이어 갔다\n못 한 것 없음 · 머지 뒤 기기마다 install.sh sync 로 확장·pi-role 링크를 걸어야 동작한다\nPR: https://github.com/dong-park/dotagents/pull/91\n브랜치: q/model-fallback\n워크트리: /Users/someuser/.herdr/worktrees/dotagents/q-model-fallback\n눌러 볼 것: 1) 워크트리에서 `node --test pi/test_model_fallback.mjs` (20/20, 가짜 모델로 진짜 pi) 2) `./pi/bin/pi-role --pick review` · `./pi/bin/pi-role --limits` 3) PR 본문 「스스로 정한 세부」의 뒤 모델 고른 까닭\n완료 조건:\n- [x] 역할별 모델 순서가 파일 하나에 있고, 큐 러너·검토·일꾼 리뷰·hc-delegate가 그 파일을 읽는다 · pi/model-roles.json. q.mjs modelFor(\"q-worker\"|\"q-checker\"|\"q-summary\"), worker.md `pi-role review`, hc-delegate `pi-role recon|review|coding`, 확장 core.loadRoles grep 확인. q 시험 「역할 파일의 첫 모델로 띄우고 역할을 넘긴다」 통과\n- [x] 첫 모델이 한도 오류를 내면 같은 역할의 다음 모델로 다시 시작하고 로그에 한 줄을 남긴다 · 가짜 모델이 codex·devin 문구를 내면 다음 모델 답이 나오고 stderr·model-fallback.log 에 「fa/claude-a 한도 → fb/gpt-a」. hc 터미널 대화 화면에서도 확인\n- [x] 한도에 걸린 모델은 해제 시각 전까지 다음 실행에서 처음부터 건너뛴다 · 다음 실행은 --model fa/claude-a 로 불러도 서버 요청이 [gpt-a] 뿐. q tick 은 해제 전 devin/claude-opus-5-5, 해제 뒤 첫 모델\n- [x] 리뷰 역할은 작성 모델과 같은 회사 모델로 바꾸지 않는다 · 작성 claude → gemini 로 감, claude 만 남으면 「쓸 모델 없음 · … 같은 회사」로 멈춤(요청 [gpt-a] 뿐)\n- [x] 쓸 모델이 없으면 해제가 30분 안일 때 기다렸다 다시 하고, 넘으면 「못 한 것」에 남긴다 · 30분 안: 「모든 모델 한도 … 기다린다」 뒤 claude-a 답. 넘음: 「쓸 모델 없음 · review · <모델> 「<문구>」 해제 …」 끝 코드 3. q 는 하던 일 「모델 한도」 질문, 검토 「검토 못 함」 의견\n- [x] 한도가 아닌 오류에는 모델을 바꾸지 않는다. 기존 q 시험이 모두 통과한다 · invalid_request_error 에 요청 [claude-a] 뿐, 한도 기록 없음. node --test tools/q/test_q.mjs 128/128 (기존 122 포함)\n- [x] hc-delegate 스킬과 q 문서가 새 동작을 적는다 · skills/hc-delegate/SKILL.md 「한도」 절, skills/queue/SKILL.md 「모델 한도」 절, tools/q/worker.md 6단계, README diff"
+   },
+   {
+    "at": 1796097000000,
+    "kind": "bot",
+    "text": "판정: 주의 2\n- 완료 조건 7개 모두 근거 있음 · 직접 돌려 봄: test_model_fallback 20/20, test_q 128/128, provider_limits 12/12. origin/main(#88)과 합친 트리도 test_q 133/133. 역할 파일 모델은 모두 pi --list-models 에 있다\n- 주의: q 러너는 pi 밖에서 auth.json 과 환경 변수만 보고 모델을 쓸 수 있는지 판단한다(core.mjs authAvailable). 열쇠가 다른 곳에 있는 기기에서는 q-worker 네 모델이 모두 「쓸 수 없음」이 된다. 그러면 예전처럼 기본 모델로 띄우지 않는다. 새 일은 말없이 model_held 로 남고, 하던 일은 「모델 한도」 질문으로 올라온다\n- 주의: pull 만 하고 install.sh sync 를 안 한 기기는 worker.md 의 `pi-role` 리뷰가 command not found 로 「리뷰 실패」가 된다. PR 본문 「머지 뒤」에 적혀 있다\n추천: 머지 전에 homeserv 에서 `pi/bin/pi-role --pick q-worker` 가 모델을 내는지 본다. 머지 뒤에는 기기마다 바로 sync 한다 · 근거 core.mjs authAvailable·pick, q.mjs blocked()"
+   },
+   {
+    "at": 1796100060000,
+    "kind": "answer",
+    "text": "#92(130 관제판 한 줄 목록)가 main 에 머지됐습니다(2019a4f). PR #91 이 같은 파일(tools/q/q.mjs, test_q.mjs, skills/queue/SKILL.md)을 고치니 origin/main 을 q/model-fallback 에 merge 해서 맞춰 주세요. rebase·force push 는 하지 마세요. 그 뒤 node --test tools/q/test_q.mjs 와 node --test pi/test_model_fallback.mjs 전체 출력을 /Users/someuser/.queue/dotagents/captures/140-test-q-<새 head 7자>.txt, 140-test-fallback-<새 head 7자>.txt 로 남기고 결과에 새 head 와 mergeable 상태를 붙여 주세요. 머지는 하지 마세요.",
+    "withNote": true
+   },
+   {
+    "at": 1796100108846,
+    "kind": "run",
+    "why": "talk"
+   },
+   {
+    "at": 1796100108847,
+    "kind": "tools",
+    "n": 14,
+    "last": "q done <<'EOF'",
+    "end": 1796100368228
+   },
+   {
+    "at": 1796100360000,
+    "kind": "result",
+    "text": "origin/main(2019a4f, #92)을 q/model-fallback 에 merge 했다 · 새 head 72ab9bc · PR #91 MERGEABLE · CLEAN (draft) · rebase·force push 없음\n시험 전체 출력: /Users/someuser/.queue/dotagents/captures/140-test-q-72ab9bc.txt (141/141) · /Users/someuser/.queue/dotagents/captures/140-test-fallback-72ab9bc.txt (20/20)\n못 한 것 없음 · 머지는 하지 않았다. 머지 뒤 기기마다 install.sh sync 로 확장·pi-role 링크를 걸어야 동작한다\nPR: https://github.com/dong-park/dotagents/pull/91\n브랜치: q/model-fallback\n워크트리: /Users/someuser/.herdr/worktrees/dotagents/q-model-fallback\n눌러 볼 것: 1) PR #91 head 72ab9bc, Merge 커밋의 tools/q/q.mjs summarize() 2) 두 시험 출력 파일 끝의 pass·exit=0 3) PR 의 mergeable 표시\n완료 조건:\n- [x] 역할별 모델 순서가 파일 하나에 있고, 큐 러너·검토·일꾼 리뷰·hc-delegate가 그 파일을 읽는다 · pi/model-roles.json, 호출부 그대로. merge 뒤 test_q 「역할 파일의 첫 모델로 띄우고 역할을 넘긴다」 통과\n- [x] 첫 모델이 한도 오류를 내면 같은 역할의 다음 모델로 다시 시작하고 로그에 한 줄을 남긴다 · 140-test-fallback-72ab9bc.txt 의 codex·devin 한도 시험 통과\n- [x] 한도에 걸린 모델은 해제 시각 전까지 다음 실행에서 처음부터 건너뛴다 · 같은 파일 「다음 실행」 시험, test_q 모델 2 통과\n- [x] 리뷰 역할은 작성 모델과 같은 회사 모델로 바꾸지 않는다 · 같은 파일 리뷰 시험 통과\n- [x] 쓸 모델이 없으면 해제가 30분 안일 때 기다렸다 다시 하고, 넘으면 「못 한 것」에 남긴다 · 같은 파일 30분 안·넘음 시험, test_q 모델 3~6 통과\n- [x] 한도가 아닌 오류에는 모델을 바꾸지 않는다. 기존 q 시험이 모두 통과한다 · test_q 141/141 (main 의 새 시험 포함), fallback 「한도 아닌 오류」 통과\n- [x] hc-delegate 스킬과 q 문서가 새 동작을 적는다 · merge 뒤에도 그대로. skills/queue/SKILL.md 는 main 의 변경과 겹치지 않게 합쳐졌다"
+   },
+   {
+    "at": 1796100540000,
+    "kind": "event",
+    "text": "PR 올림: https://github.com/dong-park/dotagents/pull/91"
+   },
+   {
+    "at": 1796100600000,
+    "kind": "event",
+    "text": "머지함 (squash): https://github.com/dong-park/dotagents/pull/91"
+   },
+   {
+    "at": 1796100603494.999,
+    "kind": "done"
+   }
+  ],
+  "purpose": "에이전트가 모델 사용 한도에 걸리면 그 자리에서 멈춘다. 주인이 오류를 보고 직접 다시 맡겨야 한다. 한도에 걸리면 같은 역할의 다른 모델로 이어 가게 해서 이 멈춤을 없앤다."
+ },
+ "150": {
+  "queue": "dotagents",
+  "id": "150",
+  "state": "inbox",
+  "session": "q-dotagents-150",
+  "busy": null,
+  "last": null,
+  "queued": [],
+  "items": [
+   {
+    "at": 1796096100000,
+    "kind": "question",
+    "text": "### 진행\n이 제안을 진행할까? 진행하면 이 파일을 스펙으로 삼아 일한다.\n- A: 진행한다 · 할 일로 보낸다\n- B: 하지 않는다 · 끝으로 보낸다 (끝)",
+    "questions": [
+     {
+      "label": "진행",
+      "prompt": "이 제안을 진행할까? 진행하면 이 파일을 스펙으로 삼아 일한다.",
+      "options": [
+       {
+        "key": "A",
+        "label": "진행한다",
+        "desc": "할 일로 보낸다",
+        "rec": false,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "하지 않는다",
+        "desc": "끝으로 보낸다",
+        "rec": false,
+        "end": true
+       }
+      ]
+     }
+    ],
+    "picks": {
+     "진행": "A"
+    }
+   },
+   {
+    "at": 1796096280000,
+    "kind": "bot",
+    "text": "판정: 주의 2\n- 근거 확인: origin/main bin/ctx:995 가 같은 날 결정을 id 오름차순으로 세운 뒤 3개에서 자른다. decisions/ 에는 아직 .gitkeep 만 있어 옮길 옛 파일이 없다. 카드 100 한 장에도 결정 줄이 4개라 3개를 넘는 날이 드물지 않다\n- 주의: 시각을 고르면 결정 파일을 쓰는 dotagents tools/q/q.mjs:174·181 도 고쳐야 한다. 카드의 리포: 줄에는 context 만 있다. q 의 stamp() 는 분 단위이고 시간대가 없다. SCHEMA 시각 꼴(초, +09:00)로 써야 같은 분에 확인한 카드끼리 겹치지 않는다\n- 주의: 카드 번호 내림차순은 확인 순서가 아니다. 낮은 번호 카드를 나중에 확인할 수 있다. context#3 이 머지되면 acmeshop 에 shopping-cs·nutrient-standards·pet-nutrition-sheet 세 큐의 결정이 섞여 번호끼리 비교할 수 없다\n추천: A 진행. 같은 날은 확인 시각 최신순으로 세운다. 시각이 없는 파일은 date 로만 세우고, 같은 시각이면 id 순서(-2, -3)를 따른다 · 근거 bin/ctx:995, q.mjs:174·181, context#3 mappings.yaml 83~89"
+   },
+   {
+    "at": 1796100120000,
+    "kind": "answer",
+    "text": "",
+    "withNote": true
+   },
+   {
+    "at": 1796100135278,
+    "kind": "run",
+    "why": "talk"
+   },
+   {
+    "at": 1796100135279,
+    "kind": "tools",
+    "n": 14,
+    "last": "cat > /tmp/q150-ask.md <<'EOF'",
+    "end": 1796100217959
+   },
+   {
+    "at": 1796100217959,
+    "kind": "say",
+    "text": "아직 손대지 않았습니다. 진행은 정해졌지만 스펙에 「## 완료 조건」이 없고 같은 날 결정을 세울 순서도 정해지지 않아서, `q ask`로 두 가지를 올렸습니다.\n- **방식**: 확인 시각 최신순(추천)으로 할지, 카드 번호 큰 것부터로 할지.\n- **완료 조건**: 확인 시각으로 가면 q가 결정 파일에 시각을 써야 해서 dotagents도 고쳐야 합니다. context와 dotagents에 PR을 하나씩 낼지(추천), context만 고칠지."
+   },
+   {
+    "at": 1796100226842,
+    "kind": "run",
+    "why": "talk"
+   },
+   {
+    "at": 1796100226843,
+    "kind": "tools",
+    "n": 1,
+    "last": "read 150-같은-날-결정이-늦게-확인한-순서로-최근-작업에-보인다.md",
+    "end": 1796100232113
+   },
+   {
+    "at": 1796100226844,
+    "kind": "question",
+    "text": "### 방식\n같은 날 결정을 어떤 순서로 보일까? 진행 답은 받았지만 이 결정은 아직 정해지지 않았다.\n- A: 확인 시각 최신순 · q 가 결정 파일에 `confirmed_at: 2026-12-01T13:42:05+09:00`(초·시간대)을 더하고, ctx 는 날짜 → 확인 시각 → id(-2·-3 숫자 순)로 세운다. 시각이 없는 옛 파일(오늘 만든 130 두 장)은 그날 시각이 있는 것 뒤에 둔다 (추천)\n- B: 카드 번호 큰 것부터 · ctx 만 고친다. 다만 확인한 순서와 다를 수 있고, 여러 큐가 섞이는 acmeshop 에서는 번호끼리 비교할 수 없다. 완료 조건은 「ctx now --prompt 가 같은 날 결정을 카드 번호 큰 것부터 보인다 · ctx.test.js」로 한다\n\n### 완료 조건\n방식 A 를 고르면 스펙에 없는 「## 완료 조건」을 이것으로 할까? 시각은 q 가 쓰므로 리포에 dong-park/dotagents 를 더한다.\n- A: ① q ok·q pr --run 이 만드는 결정 파일에 confirmed_at 이 초·+09:00 꼴로 들어간다(test_q.mjs) ② ctx now --prompt 가 같은 날 결정을 확인 시각 최신순으로 3개까지 보인다. 시각이 같으면 -2·-3 숫자 순이고, 시각이 없는 파일은 그날 끝에 둔다(ctx.test.js) ③ SCHEMA.md 의 decision 표에 confirmed_at 이 있고 ctx check 를 통과한다 · context 와 dotagents 에 PR 을 하나씩 연다. 어느 쪽을 먼저 머지해도 깨지지 않는다 (추천)\n- B: A 에서 dotagents 를 빼고 context PR 하나만 연다 · q 가 시각을 쓰는 일은 새 카드로 낸다. 그 카드가 머지되기 전에는 순서가 지금과 같다",
+    "questions": [
+     {
+      "label": "방식",
+      "prompt": "같은 날 결정을 어떤 순서로 보일까? 진행 답은 받았지만 이 결정은 아직 정해지지 않았다.",
+      "options": [
+       {
+        "key": "A",
+        "label": "확인 시각 최신순",
+        "desc": "q 가 결정 파일에 `confirmed_at: 2026-12-01T13:42:05+09:00`(초·시간대)을 더하고, ctx 는 날짜 → 확인 시각 → id(-2·-3 숫자 순)로 세운다. 시각이 없는 옛 파일(오늘 만든 130 두 장)은 그날 시각이 있는 것 뒤에 둔다",
+        "rec": true,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "카드 번호 큰 것부터",
+        "desc": "ctx 만 고친다. 다만 확인한 순서와 다를 수 있고, 여러 큐가 섞이는 acmeshop 에서는 번호끼리 비교할 수 없다. 완료 조건은 「ctx now --prompt 가 같은 날 결정을 카드 번호 큰 것부터 보인다 · ctx.test.js」로 한다",
+        "rec": false,
+        "end": false
+       }
+      ]
+     },
+     {
+      "label": "완료 조건",
+      "prompt": "방식 A 를 고르면 스펙에 없는 「## 완료 조건」을 이것으로 할까? 시각은 q 가 쓰므로 리포에 dong-park/dotagents 를 더한다.",
+      "options": [
+       {
+        "key": "A",
+        "label": "① q ok·q pr --run 이 만드는 결정 파일에 confirmed_at 이 초·+09:00 꼴로 들어간다(test_q.mjs) ② ctx now --prompt 가 같은 날 결정을 확인 시각 최신순으로 3개까지 보인다. 시각이 같으면 -2·-3 숫자 순이고, 시각이 없는 파일은 그날 끝에 둔다(ctx.test.js) ③ SCHEMA.md 의 decision 표에 confirmed_at 이 있고 ctx check 를 통과한다",
+        "desc": "context 와 dotagents 에 PR 을 하나씩 연다. 어느 쪽을 먼저 머지해도 깨지지 않는다",
+        "rec": true,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "A 에서 dotagents 를 빼고 context PR 하나만 연다",
+        "desc": "q 가 시각을 쓰는 일은 새 카드로 낸다. 그 카드가 머지되기 전에는 순서가 지금과 같다",
+        "rec": false,
+        "end": false
+       }
+      ]
+     }
+    ],
+    "picks": {}
+   },
+   {
+    "at": 1796100226845,
+    "kind": "answer",
+    "text": "A 진행한다. 같은 날 순서는 결정 파일을 쓴 시각(q ok·q pr --run 시각)을 frontmatter 에 더해 최신순으로 한다. 선행: 120 을 카드에 넣었다(context PR #3 이 같은 test/ctx.test.js 를 고친다).\n선행 120(context PR #3)이 아직 머지되지 않았습니다. 같은 test/ctx.test.js 충돌을 피하려고, 지금은 코드·브랜치를 만들지 말고 이번 차례를 끝내 주세요. 질문이나 결과는 보내지 않아도 됩니다. 120 이 머지되면 chief 가 「시작」이라고 다시 말합니다.",
+    "withNote": false
+   },
+   {
+    "at": 1796100311162,
+    "kind": "bot",
+    "text": "판정: 주의 1 · 확인할 결과가 없다\n- 맨 위는 「## 답 13:43」(120 머지 전에는 손대지 말 것)이고 「## 결과」는 없다. 일꾼은 코드와 브랜치를 만들지 않았다. context#3 은 아직 OPEN 이고(mappings.yaml·test/ctx.test.js), 120 확인은 「미검증」이라 지금 기다리는 것이 맞다\n- 질문 13:43 의 근거는 맞다. origin/main decisions/ 에 confirmed_at 이 없는 130·130-2 두 장이 있다. ctx check 는 모르는 필드를 막지 않으므로(bin/ctx:1121~1129) dotagents 쪽을 먼저 머지해도 깨지지 않는다\n- 주의: 답은 「방식」만 A 로 정했고 「완료 조건」은 고르지 않았다. 카드의 리포: 줄에도 dotagents 가 없다. 「시작」만 보내면 일꾼이 다시 묻거나 context 만 고친다\n추천: 120 이 머지되면 「시작」과 함께 완료 조건 A(context·dotagents PR 하나씩)와 리포 dotagents 를 답에 넣는다. 확인 시각은 글자가 아니라 Date.parse 로 비교하게 한다. mini-pc 처럼 시간대가 다른 기기가 쓰면 글자 순서가 틀린다 · 근거 질문 13:43, bin/ctx:995·1121~1129",
+    "current": true
+   }
+  ],
+  "purpose": null
+ },
+ "160": {
+  "queue": "dotagents",
+  "id": "160",
+  "state": "inbox",
+  "session": "q-dotagents-160",
+  "busy": null,
+  "last": null,
+  "queued": [],
+  "items": [
+   {
+    "at": 1796096460000,
+    "kind": "question",
+    "text": "### 진행\n이 제안을 진행할까? 진행하면 이 파일을 스펙으로 삼아 일한다.\n- A: 진행한다 · 할 일로 보낸다\n- B: 하지 않는다 · 끝으로 보낸다 (끝)",
+    "questions": [
+     {
+      "label": "진행",
+      "prompt": "이 제안을 진행할까? 진행하면 이 파일을 스펙으로 삼아 일한다.",
+      "options": [
+       {
+        "key": "A",
+        "label": "진행한다",
+        "desc": "할 일로 보낸다",
+        "rec": false,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "하지 않는다",
+        "desc": "끝으로 보낸다",
+        "rec": false,
+        "end": true
+       }
+      ]
+     }
+    ],
+    "picks": {
+     "진행": "A"
+    }
+   },
+   {
+    "at": 1796096520000,
+    "kind": "bot",
+    "text": "판정: 주의 1 · 진행할 만하다\n- 근거 맞음: bot.mjs:1119·1675 는 `env -u BOT_ID pi` 로 띄우고 AGENT_MODEL_ROLE 을 넘기지 않는다. PR #91 확장 index.ts:4·32 는 이 변수가 없으면 꺼진다. 그래서 bot 일꾼 쓰레드는 한도에서 그대로 멈춘다\n- 고칠 곳은 한 군데: 일꾼의 구현·리뷰 하위는 templates/worker.md:19 대로 hc-delegate 를 거치므로 #91 의 pi-role 로 이미 이어 간다. 남는 것은 일꾼 쓰레드뿐이고, q.mjs:311(#91) 처럼 env 에 역할을 넣으면 된다\n- 주의: PR #91 은 아직 draft·OPEN 이다. 머지하고 bot tick 이 도는 기기에서 install.sh sync 를 해야 동작한다. 스펙에서 정할 것: 새 bot-worker 역할을 둘지 q-worker 를 같이 쓸지, 손으로 준 --model 과 역할 순서를 어떻게 맞출지\n추천: A · 근거 tools/bot/bot.mjs:1675, PR #91 pi/extensions/model-fallback/index.ts:32, tools/q/q.mjs:311"
+   },
+   {
+    "at": 1796100120000,
+    "kind": "answer",
+    "text": "",
+    "withNote": true
+   },
+   {
+    "at": 1796100144629,
+    "kind": "run",
+    "why": "talk"
+   },
+   {
+    "at": 1796100144630,
+    "kind": "tools",
+    "n": 8,
+    "last": "q ask dotagents/160 <<'EOF'",
+    "end": 1796100188242
+   },
+   {
+    "at": 1796100188242,
+    "kind": "say",
+    "text": "아직 시작하지 않았습니다. 스펙에 완료 조건이 없고, 이 일이 기대는 PR #91은 아직 머지되지 않은 draft입니다.\n그래서 언제 시작할지(#91 머지 뒤 / #91 위에 쌓아 지금), bot 일꾼에 붙일 역할(새 bot-worker / q-worker 같이 쓰기), 완료 조건 세 가지를 `q ask`로 카드에 올렸습니다.\n답을 주시면 그대로 이어서 하겠습니다."
+   },
+   {
+    "at": 1796100197851,
+    "kind": "run",
+    "why": "talk"
+   },
+   {
+    "at": 1796100197852,
+    "kind": "tools",
+    "n": 12,
+    "last": "q ask dotagents/160 <<'EOF'",
+    "end": 1796100286551
+   },
+   {
+    "at": 1796100197853,
+    "kind": "question",
+    "text": "「진행」은 받았지만 두 가지가 빠져 아직 시작하지 않았다. 스펙에 `## 완료 조건`이 없다. 기댈 PR #91(역할 파일·모델 대체 확장)은 아직 draft·OPEN 이다.\n\n### 시작\nPR #91 이 아직 머지되지 않았다. 언제 시작할까?\n- A: #91 머지 뒤 시작한다 · 머지 안 된 PR 위에 쌓지 않는다는 규칙대로다. 머지되면 이 카드에 「시작」이라고 답한다 (추천)\n- B: #91 브랜치(q/model-fallback) 위에 쌓아 지금 시작한다 · 빠르지만 #91 이 바뀌면 다시 맞추고, #91 보다 먼저 머지하면 안 된다\n\n### 역할\nbot 일꾼에 어느 역할을 붙일까?\n- A: 새 역할 bot-worker 를 pi/model-roles.json 에 둔다 · 처음엔 q-worker 와 같은 순서지만 bot 쪽만 따로 바꿀 수 있다 (추천)\n- B: q-worker 를 같이 쓴다 · 역할 파일이 짧고, 두 일꾼이 늘 같은 순서로 돈다\n\n### 완료 조건\n완료 조건을 무엇으로 할까?\n- A: 셋 · ① `bot board dispatch`가 띄운 일꾼 pi 에 AGENT_MODEL_ROLE 이 붙어 한도에서 다음 모델로 잇는다 ② 손으로 준 --model 은 첫 모델로 쓰고 한도에서는 역할 순서로 넘어간다 ③ 배차 기록에 역할이 남고 test_bot 이 ①②를 확인한다 (추천)\n- B: ①과 ③만 · --model 을 주면 지금처럼 그 모델로만 돌고 대체하지 않는다",
+    "questions": [
+     {
+      "label": "시작",
+      "prompt": "PR #91 이 아직 머지되지 않았다. 언제 시작할까?",
+      "options": [
+       {
+        "key": "A",
+        "label": "#91 머지 뒤 시작한다",
+        "desc": "머지 안 된 PR 위에 쌓지 않는다는 규칙대로다. 머지되면 이 카드에 「시작」이라고 답한다",
+        "rec": true,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "#91 브랜치(q/model-fallback) 위에 쌓아 지금 시작한다",
+        "desc": "빠르지만 #91 이 바뀌면 다시 맞추고, #91 보다 먼저 머지하면 안 된다",
+        "rec": false,
+        "end": false
+       }
+      ]
+     },
+     {
+      "label": "역할",
+      "prompt": "bot 일꾼에 어느 역할을 붙일까?",
+      "options": [
+       {
+        "key": "A",
+        "label": "새 역할 bot-worker 를 pi/model-roles.json 에 둔다",
+        "desc": "처음엔 q-worker 와 같은 순서지만 bot 쪽만 따로 바꿀 수 있다",
+        "rec": true,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "q-worker 를 같이 쓴다",
+        "desc": "역할 파일이 짧고, 두 일꾼이 늘 같은 순서로 돈다",
+        "rec": false,
+        "end": false
+       }
+      ]
+     },
+     {
+      "label": "완료 조건",
+      "prompt": "완료 조건을 무엇으로 할까?",
+      "options": [
+       {
+        "key": "A",
+        "label": "셋",
+        "desc": "① `bot board dispatch`가 띄운 일꾼 pi 에 AGENT_MODEL_ROLE 이 붙어 한도에서 다음 모델로 잇는다 ② 손으로 준 --model 은 첫 모델로 쓰고 한도에서는 역할 순서로 넘어간다 ③ 배차 기록에 역할이 남고 test_bot 이 ①②를 확인한다",
+        "rec": true,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "①과 ③만",
+        "desc": "--model 을 주면 지금처럼 그 모델로만 돌고 대체하지 않는다",
+        "rec": false,
+        "end": false
+       }
+      ]
+     }
+    ],
+    "picks": {}
+   },
+   {
+    "at": 1796100197854,
+    "kind": "answer",
+    "text": "A 진행한다. 선행: 140 을 카드에 넣었다(PR #91 의 pi/model-roles.json·pi-role 을 쓴다).",
+    "withNote": false
+   },
+   {
+    "at": 1796100240000,
+    "kind": "question",
+    "text": "「A 진행한다」를 세 질문 모두 A 로 받았다. 정한 것: 역할은 새 `bot-worker`(처음엔 q-worker 와 같은 순서), 완료 조건은 ①②③ 셋이다. 시작은 140(PR #91) 뒤다.\n그런데 140 은 아직 끝에 가지 않았다. #91 은 draft 이고, 지금 main 을 merge 받는 중이다. 이 카드는 나에게에 있어서 `선행: 140` 줄로 기다리지 않는다. 러너는 할 일 카드만 기다리게 하는데, 답하면 일꾼이 바로 뜬다. 그래서 코드는 건드리지 않았다. 이 틈은 dotagents/170 제안으로 올렸다.\n\n### 시작\n140 이 끝나기 전에는 무엇을 할까?\n- A: 140 이 끝에 가면 이 카드에 「시작」이라고 답한다 · 그때 최신 main 에서 워크트리를 만들어 바로 한다 (추천)\n- B: 지금 q/model-fallback 위에 쌓아 시작한다 · #91 이 main 을 merge 받는 중이라 다시 맞출 일이 생기고, #91 보다 먼저 머지하면 안 된다",
+    "questions": [
+     {
+      "label": "시작",
+      "prompt": "140 이 끝나기 전에는 무엇을 할까?",
+      "options": [
+       {
+        "key": "A",
+        "label": "140 이 끝에 가면 이 카드에 「시작」이라고 답한다",
+        "desc": "그때 최신 main 에서 워크트리를 만들어 바로 한다",
+        "rec": true,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "지금 q/model-fallback 위에 쌓아 시작한다",
+        "desc": "#91 이 main 을 merge 받는 중이라 다시 맞출 일이 생기고, #91 보다 먼저 머지하면 안 된다",
+        "rec": false,
+        "end": false
+       }
+      ]
+     }
+    ],
+    "picks": {}
+   },
+   {
+    "at": 1796100300000,
+    "kind": "answer",
+    "text": "선행 140(PR #91)이 아직 머지되지 않았습니다. 머지되지 않은 PR 위에 쌓지 않도록, 지금은 코드·브랜치를 만들지 말고 이번 차례를 끝내 주세요. 질문이나 결과는 보내지 않아도 됩니다. #91 이 머지되면 chief 가 「시작」이라고 다시 말합니다.",
+    "withNote": false
+   },
+   {
+    "at": 1796100304997,
+    "kind": "run",
+    "why": "talk"
+   },
+   {
+    "at": 1796100304998,
+    "kind": "tools",
+    "n": 1,
+    "last": "read 160-bot-일꾼도-모델-한도에서-다음-모델로-이어-간다.md",
+    "end": 1796100309458
+   },
+   {
+    "at": 1796100309458,
+    "kind": "say",
+    "text": "알겠습니다. 이번 차례는 이대로 끝내고, 코드와 브랜치도 만들지 않았습니다.\n#91이 머지되어 「시작」이라고 말씀하시면, 그때 최신 main에서 `bot-worker` 역할과 완료 조건 ①②③으로 바로 시작하겠습니다."
+   },
+   {
+    "at": 1796100380192,
+    "kind": "bot",
+    "text": "판정: 결과가 아니다. 13:45 의견 뒤로 바뀐 것이 없고, 지금 할 일은 없다\n- 카드 맨 위는 13:45 주인 답이다. 일꾼은 13:45 에 「코드와 브랜치를 만들지 않고 차례를 끝낸다」고 했다. 실제로 160 브랜치나 워크트리가 없다(git branch, ~/.herdr/worktrees/dotagents 확인)\n- 선행 140 은 아직 끝이 아니다. PR #91 도 draft·OPEN 그대로다\n- 정한 것: 역할은 bot-worker, 완료 조건은 ①②③, 시작은 140 뒤다. 근거는 13:45 의견과 같다\n추천: 140 이 끝으로 갈 때까지 답하지 않는다. 답하면 일꾼이 바로 뜬다(q.mjs:406). 끝에 가면 「시작」 한 번만 보낸다",
+    "current": true
+   }
+  ],
+  "purpose": null
+ },
+ "170": {
+  "queue": "dotagents",
+  "id": "170",
+  "state": "inbox",
+  "session": "q-dotagents-170",
+  "busy": null,
+  "last": null,
+  "queued": [],
+  "items": [
+   {
+    "at": 1796100240000,
+    "kind": "question",
+    "text": "### 진행\n이 제안을 진행할까? 진행하면 이 파일을 스펙으로 삼아 일한다.\n- A: 진행한다 · 할 일로 보낸다\n- B: 하지 않는다 · 끝으로 보낸다 (끝)",
+    "questions": [
+     {
+      "label": "진행",
+      "prompt": "이 제안을 진행할까? 진행하면 이 파일을 스펙으로 삼아 일한다.",
+      "options": [
+       {
+        "key": "A",
+        "label": "진행한다",
+        "desc": "할 일로 보낸다",
+        "rec": false,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "하지 않는다",
+        "desc": "끝으로 보낸다",
+        "rec": false,
+        "end": true
+       }
+      ]
+     }
+    ],
+    "picks": {
+     "진행": "A"
+    }
+   },
+   {
+    "at": 1796100420000,
+    "kind": "bot",
+    "text": "판정: 주의 2 · 진행할 만하다\n- 근거 맞음: deliver()(q.mjs:400)는 카드를 나에게에 둔 채 talk() 로 바로 띄우고, 선행 검사는 step() 의 할 일 목록(q.mjs:536-552)에만 있다. 규칙 planning.md:287 「주인이 답하면 그 파일이 스펙이 되어 할 일로 간다」와 코드가 어긋나니, 질문 글을 고치기보다 코드를 규칙에 맞출 쪽이다\n- 주의: dotagents/180(13:46)이 같은 문제다. 하나로 합치고 다른 하나는 끝으로 보낸다. 180 의 A(선행이 안 끝났을 때만 할 일로)는 q.mjs:1342·1366 「답은 줄을 서지 않는다」를 덜 건드린다\n- 주의: 이 카드에는 `## 완료 조건`이 없다. 답에 넣지 않으면 160 때처럼 일꾼이 먼저 묻는다(worker.md 「시작」 1)\n추천: A · 근거 planning.md:287, q.mjs:400·536-552. 답할 때 범위(제안 답 전부를 할 일로 보낼지, 선행이 안 끝난 카드만 보낼지)와 완료 조건을 함께 적는다"
+   },
+   {
+    "at": 1796100540000,
+    "kind": "answer",
+    "text": "",
+    "withNote": true
+   },
+   {
+    "at": 1796100553522,
+    "kind": "run",
+    "why": "talk"
+   },
+   {
+    "at": 1796100553523,
+    "kind": "tools",
+    "n": 8,
+    "last": "q ask dotagents/170 <<'EOF'",
+    "end": 1796100593632
+   },
+   {
+    "at": 1796100553524,
+    "kind": "question",
+    "text": "「진행」은 받았지만 아직 시작하지 않았다. 180(13:48 「진행」)이 같은 틈을 다루고 지금 일꾼이 돌고 있다. 둘 다 q.mjs deliver()(400줄)를 고치니 그대로 가면 PR 이 겹친다. 두 카드의 봇 의견도 「하나만 하고 170 은 끝」이다. 이 카드에는 `## 완료 조건`도 없다.\n\n### 합치기\n180 과 겹친다. 이 카드를 어떻게 할까?\n- A: 180 에 합치고 이 카드는 끝으로 보낸다 · 180 이 제안 질문 글(q.mjs:1467)까지 함께 정한다 (추천) (끝)\n- B: 이 카드로 한다 · 180 은 주인이 끝으로 보낸다. 일꾼은 다른 큐 카드를 건드리지 않는다\n\n### 완료 조건\nB 를 고르면 완료 조건을 무엇으로 할까?\n- A: 넷 · ① 선행이 끝에 없는 나에게 카드에 답하면(q say, tick 의 쌓인 말 모두) 답을 붙여 할 일로 옮기고 「선행 NNN 을 기다린다」를 쓴다 ② 선행이 끝나면 러너가 같은 세션으로 잇는다 ③ 선행이 없거나 끝났으면 지금처럼 바로 띄우고, 제안 질문 글을 이 동작에 맞춘다 ④ test_q 가 ①~③을 확인한다 (추천)\n- B: 제안 「진행」 답은 선행과 상관없이 늘 할 일로 보낸다 · 질문 글과 맞지만 선행이 없어도 일꾼 차례를 기다린다",
+    "questions": [
+     {
+      "label": "합치기",
+      "prompt": "180 과 겹친다. 이 카드를 어떻게 할까?",
+      "options": [
+       {
+        "key": "A",
+        "label": "180 에 합치고 이 카드는 끝으로 보낸다",
+        "desc": "180 이 제안 질문 글(q.mjs:1467)까지 함께 정한다",
+        "rec": true,
+        "end": true
+       },
+       {
+        "key": "B",
+        "label": "이 카드로 한다",
+        "desc": "180 은 주인이 끝으로 보낸다. 일꾼은 다른 큐 카드를 건드리지 않는다",
+        "rec": false,
+        "end": false
+       }
+      ]
+     },
+     {
+      "label": "완료 조건",
+      "prompt": "B 를 고르면 완료 조건을 무엇으로 할까?",
+      "options": [
+       {
+        "key": "A",
+        "label": "넷",
+        "desc": "① 선행이 끝에 없는 나에게 카드에 답하면(q say, tick 의 쌓인 말 모두) 답을 붙여 할 일로 옮기고 「선행 NNN 을 기다린다」를 쓴다 ② 선행이 끝나면 러너가 같은 세션으로 잇는다 ③ 선행이 없거나 끝났으면 지금처럼 바로 띄우고, 제안 질문 글을 이 동작에 맞춘다 ④ test_q 가 ①~③을 확인한다",
+        "rec": true,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "제안 「진행」 답은 선행과 상관없이 늘 할 일로 보낸다",
+        "desc": "질문 글과 맞지만 선행이 없어도 일꾼 차례를 기다린다",
+        "rec": false,
+        "end": false
+       }
+      ]
+     }
+    ],
+    "picks": {}
+   },
+   {
+    "at": 1796100600000,
+    "kind": "bot",
+    "text": "판정: 확인해도 됨 · 180 에 합치고 이 카드는 끝으로\n- 180 의 새 완료 조건 ⑤가 이 카드의 제안 질문 글(q.mjs:1467)까지 담는다. ①④는 이 카드의 「선행이 안 끝난 카드를 할 일로」를 담는다\n- 이 카드 「완료 조건」 질문의 A/B(선행 있을 때만 vs 늘 할 일로)는 180 의 「제안 답 범위」 질문과 같다. 거기서 한 번만 고르면 된다\n- 두 카드 모두 deliver()(q.mjs:400)를 고치므로 둘 다 진행하면 PR 이 겹친다\n추천: 합치기 A(끝)로 끝낸다. 「완료 조건」은 답하지 않아도 된다(B 일 때만 묻는 질문) · 근거 180 카드 13:50 질문 ⑤, q.mjs:400·1467"
+   },
+   {
+    "at": 1796100660000,
+    "kind": "answer",
+    "text": "합치기: A",
+    "withNote": true
+   },
+   {
+    "at": 1796100670512,
+    "kind": "run",
+    "why": "talk"
+   },
+   {
+    "at": 1796100670513,
+    "kind": "tools",
+    "n": 4,
+    "last": "q done dotagents/170 <<'EOF'",
+    "end": 1796100698391
+   },
+   {
+    "at": 1796100670514,
+    "kind": "result",
+    "text": "이 카드는 180 에 합쳤다. 코드는 건드리지 않았고 브랜치·PR 도 없다\n볼 것: dotagents/180 결과 하나만 보면 된다. 제안 질문 글(q.mjs:1467)도 180 완료 조건 ⑤에 들어 있다\n못 한 것 없음. 이 카드를 확인하면 끝으로 간다\n눌러 볼 것: 이 카드 확인(끝으로) → 180 결과에서 ①④⑤ 확인\n결정: 제안 「진행」 답이 할 일로 가지 않는 문제(dotagents/170)는 180 에 합쳐 PR 하나로 고친다 · 두 카드가 같은 q.mjs deliver()를 고쳐 PR 이 겹치기 때문\n완료 조건:\n- [x] 합치기 A · 주인 답 13:51. 할 일은 180 이 맡는다"
+   },
+   {
+    "at": 1796100745638,
+    "kind": "bot",
+    "text": "판정: 확인해도 됨\n- 완료 조건 1개 중 1개 근거 있음 · 주인 답 「합치기: A」(13:51). 180 은 「완료 조건: A, 제안 답 범위: A」를 받아 ⑤(제안 질문 글 q.mjs:1467)까지 맡았다\n- 범위 밖 변경 없음: 170 브랜치·워크트리·PR 이 없다(gh pr list·git branch 확인). 180 쪽은 q-prereq-wait 워크트리로 보인다\n- 작은 것: 「결정:」 줄은 카드를 합친 기록이라 q ok 때 ~/context/decisions/ 에 남겨도 쓸모가 적다. 실제 동작 결정은 180 결과에 남는다\n추천: 이 카드를 확인해 끝으로 보내고, 180 결과에서 ①④⑤를 본다",
+    "current": true
+   }
+  ],
+  "purpose": null
+ },
+ "180": {
+  "queue": "dotagents",
+  "id": "180",
+  "state": "inbox",
+  "session": "q-dotagents-180",
+  "busy": null,
+  "last": null,
+  "queued": [],
+  "items": [
+   {
+    "at": 1796100360000,
+    "kind": "question",
+    "text": "### 진행\n이 제안을 진행할까? 진행하면 이 파일을 스펙으로 삼아 일한다.\n- A: 진행한다 · 할 일로 보낸다\n- B: 하지 않는다 · 끝으로 보낸다 (끝)",
+    "questions": [
+     {
+      "label": "진행",
+      "prompt": "이 제안을 진행할까? 진행하면 이 파일을 스펙으로 삼아 일한다.",
+      "options": [
+       {
+        "key": "A",
+        "label": "진행한다",
+        "desc": "할 일로 보낸다",
+        "rec": false,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "하지 않는다",
+        "desc": "끝으로 보낸다",
+        "rec": false,
+        "end": true
+       }
+      ]
+     }
+    ],
+    "picks": {
+     "진행": "A"
+    }
+   },
+   {
+    "at": 1796100479999,
+    "kind": "bot",
+    "text": "판정: 주의 2 · 진행할 만하다\n- 근거 맞음: 선행 검사는 할 일 카드만 본다(q.mjs:536~553). say()는 나에게 카드를 deliver()로 바로 띄운다(1346~1366). 할 일로 옮기면 launch()가 같은 세션에서 「이어서 한다」로 잇는다(360·374). 그래서 A는 스킬에 적힌 약속(queue SKILL.md:58 「선행이 끝에 가야 시작」)에 코드를 맞추는 일이다\n- 주의: dotagents/170 과 같은 틈이다(13:44 제안이고 근거 줄도 같다). 하나만 진행하고 170 은 끝으로 보낸다. 170 이 짚은 문제도 여기서 정한다: 제안 질문 글은 「할 일로 보낸다」(q.mjs:1467)인데 실제로는 할 일로 옮기지 않는다\n- 주의: 답하는 중에 쌓인 말은 tick 의 talks()가 deliver()로 띄운다(q.mjs:421~436). say()만 고치면 이 길로 선행을 건너뛴다. 그래서 deliver() 한 곳에서 막는다. 답 블록을 붙인 뒤 선행 줄을 읽어야 답에 적은 선행도 잡힌다. 스펙에 「## 완료 조건」이 없어서 일꾼이 먼저 물을 것이다(worker.md:12)\n추천: 진행 A · 근거 q.mjs:400·421·536·1346, skills/queue/SKILL.md:58. test_q.mjs:217 은 동작이 바뀌므로 테스트도 고친다"
+   },
+   {
+    "at": 1796100480000,
+    "kind": "answer",
+    "text": "",
+    "withNote": true
+   },
+   {
+    "at": 1796100539552,
+    "kind": "run",
+    "why": "talk"
+   },
+   {
+    "at": 1796100539553,
+    "kind": "tools",
+    "n": 10,
+    "last": "Q_QUEUE=dotagents Q_ITEM=180 q ask dotagents/180 <<'EOF'",
+    "end": 1796100608484
+   },
+   {
+    "at": 1796100600000,
+    "kind": "question",
+    "text": "「진행」은 받았지만 아직 시작하지 않았다. 이 카드에 `## 완료 조건`이 없다(worker.md 시작 1). 170 일꾼도 같은 틈이라 「180 에 합치고 170 은 끝」을 묻고 있다. 170 을 A 로 답하면 아래 완료 조건에 제안 질문 글까지 담아 이 카드 하나로 한다.\n\n### 완료 조건\n이 완료 조건으로 일할까? ① 선행 줄이 있고 선행 카드가 끝에 없는 나에게·끝 카드에 말하면(q say·answer, tick 이 넘기는 쌓인 말 모두) 세션을 띄우지 않고 답 블록을 붙여 할 일로 옮기고 「선행 NNN 을 기다린다」를 찍는다. deliver() 한 곳에서 막는다 ② 답 블록을 붙인 뒤 선행을 읽어 답에 따로 적은 「선행: NNN」 줄도 잡는다 ③ 선행이 끝나면 러너가 같은 세션으로 잇는다 ④ 선행이 없거나 끝났으면 지금처럼 바로 띄운다 ⑤ 제안 질문 글(q.mjs:1467)·say 도움말·queue SKILL.md 를 이 동작에 맞춘다 ⑥ test_q.mjs 가 ①~④를 확인하고 전체가 통과한다\n- A: 이대로 한다 · 두 카드의 봇 의견 주의를 모두 담았다 (추천)\n- B: 고칠 줄이 있다 · 답에 직접 적는다\n\n### 제안 답 범위\n제안 카드의 「진행」 답은 어디로 갈까?\n- A: 선행이 안 끝난 카드만 할 일로 간다. 질문 글을 「진행한다 · 선행이 있으면 끝날 때까지 할 일에서 기다린다」로 고친다 · 「답은 줄을 서지 않는다」를 덜 건드린다 (추천)\n- B: 선행과 상관없이 늘 할 일로 보낸다 · planning.md:287 규칙 그대로지만 선행이 없어도 일꾼 차례를 기다린다",
+    "questions": [
+     {
+      "label": "완료 조건",
+      "prompt": "이 완료 조건으로 일할까? ① 선행 줄이 있고 선행 카드가 끝에 없는 나에게·끝 카드에 말하면(q say·answer, tick 이 넘기는 쌓인 말 모두) 세션을 띄우지 않고 답 블록을 붙여 할 일로 옮기고 「선행 NNN 을 기다린다」를 찍는다. deliver() 한 곳에서 막는다 ② 답 블록을 붙인 뒤 선행을 읽어 답에 따로 적은 「선행: NNN」 줄도 잡는다 ③ 선행이 끝나면 러너가 같은 세션으로 잇는다 ④ 선행이 없거나 끝났으면 지금처럼 바로 띄운다 ⑤ 제안 질문 글(q.mjs:1467)·say 도움말·queue SKILL.md 를 이 동작에 맞춘다 ⑥ test_q.mjs 가 ①~④를 확인하고 전체가 통과한다",
+      "options": [
+       {
+        "key": "A",
+        "label": "이대로 한다",
+        "desc": "두 카드의 봇 의견 주의를 모두 담았다",
+        "rec": true,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "고칠 줄이 있다",
+        "desc": "답에 직접 적는다",
+        "rec": false,
+        "end": false
+       }
+      ]
+     },
+     {
+      "label": "제안 답 범위",
+      "prompt": "제안 카드의 「진행」 답은 어디로 갈까?",
+      "options": [
+       {
+        "key": "A",
+        "label": "선행이 안 끝난 카드만 할 일로 간다. 질문 글을 「진행한다",
+        "desc": "선행이 있으면 끝날 때까지 할 일에서 기다린다」로 고친다 · 「답은 줄을 서지 않는다」를 덜 건드린다",
+        "rec": true,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "선행과 상관없이 늘 할 일로 보낸다",
+        "desc": "planning.md:287 규칙 그대로지만 선행이 없어도 일꾼 차례를 기다린다",
+        "rec": false,
+        "end": false
+       }
+      ]
+     }
+    ],
+    "picks": {}
+   },
+   {
+    "at": 1796100660000,
+    "kind": "answer",
+    "text": "완료 조건: A, 제안 답 범위: A",
+    "withNote": false
+   },
+   {
+    "at": 1796100670553,
+    "kind": "run",
+    "why": "talk"
+   },
+   {
+    "at": 1796100670554,
+    "kind": "tools",
+    "n": 34,
+    "last": "SPEC=\"/Users/someuser/.queue/dotagents/inbox/180-선행-줄이-있는-질문-카드는-답해도-…",
+    "end": 1796101413592
+   },
+   {
+    "at": 1796100688568,
+    "kind": "bot",
+    "text": "판정: 주의 2 · 13:51에 이미 A·A로 답했다. 일꾼이 도는 중이니 두 줄을 더 보탠다\n- 근거 맞음: ①은 deliver()(q.mjs:400) 한 곳에서 막으므로 talks()(421)가 넘기는 쌓인 말도 잡힌다. ③은 launch()가 같은 세션에서 「이어서 한다」로 잇기 때문에 된다(360·374). 범위 A가 맞다. 150·160의 진행 답은 「A 진행한다. …」 같은 글이었다. B였다면 그 글을 읽어 풀어야 한다\n- 주의: 범위 A로 가면 rules/planning.md:287 「주인이 답하면 그 파일이 스펙이 되어 할 일로 간다」가 코드와 어긋난다. 완료 조건 ⑤에는 이 줄이 빠져 있다\n- 주의: prereqOf 는 파일의 첫 「선행:」 줄 하나만 읽는다(q.mjs:498). 답 블록은 맨 위에 붙으므로 ②대로 하면 답에 적은 선행이 본문 선행을 덮어 기다릴 카드가 빠진다. q watch 는 q say 출력을 보이지 않고 「받음」만 띄운다(tui.mjs:774). 그래서 「선행 NNN 을 기다린다」는 CLI에서만 보인다\n추천: q say 로 「⑤에 rules/planning.md:287 을 더한다. ②는 선행 줄을 모두 합쳐 읽고 step()도 같은 함수를 쓴다」를 보탠다 · 근거 q.mjs:498·400, planning.md:287",
+    "current": true
+   }
+  ],
+  "purpose": null
+ }
+}

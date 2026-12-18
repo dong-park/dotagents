@@ -1,0 +1,67 @@
+{
+ "100@1": {
+  "queue": "dotagents",
+  "id": "100",
+  "state": "inbox",
+  "session": "q-dotagents-100",
+  "busy": null,
+  "last": {
+   "at": 1796092080000,
+   "text": "SPEC=\"/Users/someuser/.queue/dotagents/inbox/100-카드를-확인하면-결정이-decisions-에-남는다.md\""
+  },
+  "queued": [],
+  "items": [
+   {
+    "at": 1796091179648,
+    "kind": "run",
+    "why": "start"
+   },
+   {
+    "at": 1796092080000,
+    "kind": "tools",
+    "n": 61,
+    "last": "SPEC=\"/Users/someuser/.queue/dotagents/…",
+    "end": 1796092671592
+   }
+  ]
+ },
+ "340@2": {
+  "queue": "shopping-cs",
+  "id": "340",
+  "state": "inbox",
+  "session": null,
+  "busy": null,
+  "last": null,
+  "queued": [],
+  "items": [
+   {
+    "at": 1796092440000,
+    "kind": "question",
+    "text": "### 진행\n이 제안을 진행할까? 진행하면 이 파일을 스펙으로 삼아 일한다.\n- A: 진행한다 · 할 일로 보낸다\n- B: 하지 않는다 · 끝으로 보낸다 (끝)",
+    "questions": [
+     {
+      "label": "진행",
+      "prompt": "이 제안을 진행할까? 진행하면 이 파일을 스펙으로 삼아 일한다.",
+      "options": [
+       {
+        "key": "A",
+        "label": "진행한다",
+        "desc": "할 일로 보낸다",
+        "rec": false,
+        "end": false
+       },
+       {
+        "key": "B",
+        "label": "하지 않는다",
+        "desc": "끝으로 보낸다",
+        "rec": false,
+        "end": true
+       }
+      ]
+     }
+    ],
+    "picks": null
+   }
+  ]
+ }
+}
