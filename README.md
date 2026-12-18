@@ -5,14 +5,45 @@ Claude Code, Codex, pi, Cursor, Grok, Gemini CLI가 같은 스킬과 지침을 �
 
 ## 설치
 
-환경 전체를 깐다.
+한 줄이면 된다. 저장소를 `~/dotagents`에 받고 고르는 화면을 띄운다.
 
 ```sh
-git clone https://github.com/dong-park/dotagents ~/dotagents
-~/dotagents/install.sh
+curl -fsSL https://raw.githubusercontent.com/dong-park/dotagents/main/bootstrap.sh | sh
 ```
 
-다시 돌리면 동기화한다. 설치 상태만 보려면 `~/dotagents/install.sh --doctor`를 쓴다.
+```
+  ╭──────────────────────────────────────────────────╮
+  │ 설치할 것을 고른다                               │
+  │ 에이전트                                         │
+  │  ◉ Claude Code                                   │
+  │  ◉ pi                                            │
+  │  ○ Cursor                                        │
+  │ 구성 요소                                        │
+  │  ◉ 스킬                                          │
+  │  ○ lazygit + delta                               │
+  ╰──────────────────────────────────────────────────╯
+  ↑↓ 이동 · Space 선택 · a 전부 · Enter 설치 · q 그만
+
+  ✓ Claude Code                        ✓7
+  ✓ pi                                 ✓22
+  – Cursor                             건너뜀
+  ✓ 설치 끝  에이전트 4 · 구성 요소 7
+```
+
+설치가 끝나면 `dotagents` 명령이 생긴다.
+
+| 명령 | 하는 일 |
+|---|---|
+| `dotagents update` | 새 커밋을 보여 주고 받은 뒤 다시 동기화한다 |
+| `dotagents install` | 고르는 화면을 다시 띄운다. `--yes`면 지난번 고른 대로 바로 깐다 |
+| `dotagents check` | 새 버전이 있으면 한 줄 알린다 |
+| `dotagents doctor` | 설치 상태를 점검한다 |
+
+고른 것은 `~/.config/dotagents/install.json`에 남는다. 다음 `update`도 같은 선택으로 동기화한다.
+
+**새 버전 알림**: 옵션을 켜 두면 `~/.zshrc`·`~/.bashrc`에 `dotagents check` 한 줄을 넣는다. 셸을 열 때 기다리지 않는다. 확인은 하루 한 번 뒤에서 하고, 받는 것은 `dotagents update`를 직접 칠 때만 한다.
+
+터미널이 없는 곳(CI, 원격 스크립트)에서는 기본값으로 바로 깐다. 자리는 `DOTAGENTS_DIR`로 바꾼다.
 지우려면 `~/dotagents/uninstall.sh`를 쓴다.
 
 스킬만 받으려면 이 명령 하나면 된다.
@@ -70,6 +101,7 @@ npx skills add dong-park/dotagents -g
 | `q2`, `q2d` | 여러 기기의 큐를 한 화면에서 본다. `q2d`는 상주 데몬이다 |
 | `term` | 터미널 블록을 열고 읽는다. 뒤는 Rex다 |
 | `bot` | 봇 폴더를 만들고 고친다. 기본 자리는 `~/agents/<id>`다 |
+| `dotagents` | 설치·업데이트·새 버전 확인 |
 
 선택 설치: `--components lazygit`, `--components rex`.
 
@@ -107,6 +139,7 @@ npx skills add dong-park/dotagents -g
 
 ```sh
 node tools/q/run-tests.mjs
+node --test tools/dotagents/test_dotagents.mjs
 python3 -m unittest discover -s scripts
 node --test pi/test_*.mjs
 ```

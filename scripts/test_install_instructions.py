@@ -105,8 +105,8 @@ class InstallInstructionsTest(unittest.TestCase):
     def test_instructions_is_a_default_component(self):
         default = re.search(r'^COMPONENTS="([^"]*)"', (ROOT / "install.sh").read_text(), re.M).group(1)
         self.assertIn("instructions", default.split(","))
-        wrapper = re.search(r"^COMPONENTS = \[(.*)\]", (ROOT / "install").read_text(), re.M).group(1)
-        self.assertIn('"instructions"', wrapper)
+        tui = (ROOT / "tools" / "dotagents" / "dotagents.mjs").read_text()
+        self.assertRegex(tui, r'\{ id: "instructions", label: "[^"]+", on: true \}')
 
 
 class CodexInstructionsTest(unittest.TestCase):

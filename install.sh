@@ -54,7 +54,7 @@ PI_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
 # pi-config 구성 요소가 거는 링크. $CC_DIR/pi/<경로> → $PI_DIR/<경로>. uninstall.sh 에도 같은 목록이 있다.
 # bin 구성 요소가 거는 명령. $CC_DIR/<경로> → ~/.local/bin/<이름>. uninstall.sh 에도 같은 목록이 있다.
 # q 는 tools/q/install.sh 가 타이머와 함께 건다.
-BIN_LINKS="tools/term/term tools/q2/q2 tools/q2/q2d"
+BIN_LINKS="tools/dotagents/dotagents tools/term/term tools/q2/q2 tools/q2/q2d"
 # settings.json 은 링크가 아니다. pi가 기본 모델·changelog 버전을 기기마다 따로 쓴다.
 # 레포 pi/settings.json 에는 모든 기기 공통값만 두고 scripts/pi-settings-sync.py 가 기기 파일에 합친다.
 PI_LINKS="themes zentui.json extensions/eko24ive-pi-ask.json extensions/linked-images.ts extensions/mermaid-view extensions/rich-answer extensions/compact-paste.ts extensions/auto-compact.ts extensions/hop-arrival.ts extensions/provider-limits.ts extensions/monitor-tui-only.ts extensions/cc-transcript.ts extensions/task-title.ts extensions/work-hint.ts extensions/plan-graph.ts extensions/agent-status.ts extensions/pi-sessions.ts extensions/model-fallback extensions/background bin/pi-role auto-compact.json"

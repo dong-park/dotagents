@@ -11,7 +11,8 @@
 #   Grok·Gemini·Codex·shared   <skills root>/<name> 링크, ~/.codex/hooks·AGENTS.md 링크
 #   pi           ~/.pi/agent/APPEND_SYSTEM.md — 첫 줄이 dotagents 생성 표시일 때만 지운다
 #                ~/.pi/agent/{themes,zentui.json,extensions/{eko24ive-pi-ask.json,linked-images.ts,compact-paste.ts,auto-compact.ts,hop-arrival.ts,provider-limits.ts,monitor-tui-only.ts,cc-transcript.ts,task-title.ts,model-fallback},bin/pi-role,auto-compact.json} 링크 (pi-config)
-#   명령         ~/.local/bin/term 링크 (bin)
+#   명령         ~/.local/bin/{dotagents,term,q2,q2d} 링크 (bin)
+#   셸           ~/.zshrc·~/.bashrc 의 「# dotagents update-check」 줄
 #
 # 고를 때만 걷어내는 것 (--components 에 적는다):
 #   lazygit      lazygit 설정 링크와 ~/.gitconfig의 delta include 제거
@@ -43,7 +44,7 @@ PI_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
 # scripts/build-pi-system.sh 의 MARKER 와 같은 줄이다.
 # install.sh 의 PI_LINKS 와 같은 목록이다.
 # install.sh 의 BIN_LINKS 와 같은 목록이다.
-BIN_LINKS="tools/term/term tools/q2/q2 tools/q2/q2d"
+BIN_LINKS="tools/dotagents/dotagents tools/term/term tools/q2/q2 tools/q2/q2d"
 PI_LINKS="themes zentui.json extensions/eko24ive-pi-ask.json extensions/linked-images.ts extensions/mermaid-view extensions/compact-paste.ts extensions/auto-compact.ts extensions/hop-arrival.ts extensions/provider-limits.ts extensions/monitor-tui-only.ts extensions/cc-transcript.ts extensions/task-title.ts extensions/agent-status.ts extensions/pi-sessions.ts extensions/model-fallback bin/pi-role auto-compact.json"
 PI_MARKER="<!-- dotagents 생성 파일: scripts/build-pi-system.sh 가 만든다. 직접 고치지 않는다. -->"
 
@@ -249,6 +250,18 @@ if agent_enabled pi && component_enabled instructions; then
     info "$pi_md 는 직접 만든 파일이다 — 남긴다"
   fi
 fi
+
+# 셸 시작 때 새 버전을 알리던 줄. dotagents install 이 표시를 붙여 넣었다.
+for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
+  [ -f "$rc" ] && grep -q '# dotagents update-check' "$rc" || continue
+  if [ "$DRY" = 1 ]; then
+    echo "  [dry-run] $rc 에서 update-check 줄 제거"
+  else
+    grep -v '# dotagents update-check' "$rc" > "$rc.dotagents-tmp" && mv "$rc.dotagents-tmp" "$rc"
+    REMOVED=$((REMOVED + 1))
+    ok "$VERB: $rc 의 update-check 줄"
+  fi
+done
 
 # pi 설정 링크. 지운 뒤 pi는 기본 설정으로 돌아간다. --restore 면 설치 전 파일을 되돌린다.
 if agent_enabled pi && component_enabled pi-config; then

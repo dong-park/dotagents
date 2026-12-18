@@ -41,7 +41,7 @@ class InstallBinTest(unittest.TestCase):
         self.sh("install.sh")
         r = self.sh("install.sh")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(sorted(p.name for p in self.term.parent.iterdir()), ["q2", "q2d", "term"])
+        self.assertEqual(sorted(p.name for p in self.term.parent.iterdir()), ["dotagents", "q2", "q2d", "term"])
 
     def test_doctor_fails_before_and_passes_after(self):
         self.assertNotEqual(self.sh("install.sh", "--doctor").returncode, 0)
