@@ -1,5 +1,5 @@
 {
-  "name": "@dong-park/dotagents",
+  "name": "@dongpark/dotagents",
   "version": "0.1.0",
   "description": "One command to install my agent environment: skills, rules, pi extensions and tools",
   "type": "module",

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// npx @dong-park/dotagents [명령]: 저장소를 ~/dotagents 에 받고(있으면 최신으로) 그 안의 dotagents 를 돌린다.
+// npx @dongpark/dotagents [명령]: 저장소를 ~/dotagents 에 받고(있으면 최신으로) 그 안의 dotagents 를 돌린다.
 // 실제 파일은 git 저장소에 있다. 이 패키지는 받아서 넘겨 주는 껍데기다.
 // DOTAGENTS_DIR 로 자리를, DOTAGENTS_REPO 로 받을 곳을 바꾼다. 명령이 없으면 install 이다.
 import { spawnSync } from "node:child_process";
