@@ -8414,3 +8414,55 @@ test("100 ⑧ 줄기 가지를 q 밖에서 기본 브랜치에 머지하면 tick
   assert.equal(w.merged()["stem/x"].url, "https://github.com/z/r/pull/9");
   assert.equal(w.brief().stems, undefined, "더는 내보낼 줄기가 아니다");
 });
+
+// 주인이 내보내지 않기로 한 줄기를 보고판에서 뺀다. 원격 가지·카드 파일은 그대로 두고 .run/land-dropped.json 에 「뺌」만 남긴다.
+test("100 ⑨ q land --drop: 끝난 줄기를 brief·ls·watch 에서 빼고 뺌 기록(까닭·Q_FROM)만 남긴다. 남은 카드가 있으면 거절하고, 새로 끝난 카드가 있으면 다시 보인다", () => {
+  const w = stemSetup({ base: "stem/x" });
+  const id = w.finish("로그인");
+  const dropped = () => { const p = path.join(w.env.Q_HOME, "a", ".run", "land-dropped.json"); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : {}; };
+  const lsStems = () => JSON.parse(w.q(["ls", "--json", "--all"])).queues.find((x) => x.name === "a").stems.map((s) => s.branch);
+  const watchText = () => w.q(["watch", "--once", "--width", "300", "--no-color"]);
+  const watchStems = () => (JSON.parse(w.q(["watch", "--once", "--json"])).stems ?? []).map((s) => s.branch);
+  assert.equal(w.brief().stems?.[0]?.branch, "stem/x");
+  assert.deepEqual(watchStems(), ["stem/x"]);
+  const cards = () => fs.readdirSync(path.join(w.env.Q_HOME, "a", "done")).sort();
+  // 남은 카드가 있는 줄기는 거절한다. 남은 카드 번호를 보인다.
+  w.add("결제");
+  const left = w.items("a").find((x) => x.state === "todo").id;
+  const r = spawnSync(process.execPath, [Q, "land", "a", "stem/x", "--drop", "안 내보낸다"], { env: w.env, encoding: "utf8" });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr + r.stdout, new RegExp(`${left}\\(할 일\\)`));
+  assert.deepEqual(dropped(), {});
+  // 남은 카드를 끝낸다.
+  w.q(["tick"]);
+  const run = w.fake().runs.filter((x) => x.labels.includes(`q.item=${left}`) && !role(x)).at(-1);
+  w.q(["done"], `됐다\nPR: ${LAND99}`, { Q_QUEUE: "a", Q_ITEM: left });
+  const st = w.fake(); st.terms[run.t] = "finished"; fs.writeFileSync(w.env.Q_FAKE_STATE, JSON.stringify(st));
+  w.q(["ok", `a/${left}`]);
+  // 까닭이 없으면 거절한다.
+  assert.notEqual(spawnSync(process.execPath, [Q, "land", "a", "stem/x", "--drop", ""], { env: w.env, encoding: "utf8" }).status, 0);
+  const before = cards(), ghBefore = w.g.read().calls.length;
+  const out = w.q(["land", "a", "stem/x", "--drop", "리포를 보관했다"], "", { Q_FROM: "owner" });
+  assert.match(out, /stem\/x 줄기를 뺐다/);
+  const rec = dropped()["stem/x"];
+  assert.deepEqual([rec.ids, rec.why, rec.from], [[id, left], "리포를 보관했다", "owner"]);
+  assert.deepEqual(w.g.read().calls.slice(ghBefore), [], "gh 를 부르지 않는다: 원격 가지를 건드리지 않는다");
+  assert.deepEqual(cards(), before, "카드 파일은 그대로다");
+  assert.equal(w.brief().stems, undefined, "brief 에 뺀 줄기가 없다");
+  assert.deepEqual(lsStems(), [], "ls --json 에 뺀 줄기가 없다");
+  assert.deepEqual(watchStems(), [], "watch --once 에 뺀 줄기가 없다");
+  assert.doesNotMatch(watchText(), /내보낼 수 있음|stem\/x|운영 반영만 남음/);
+  // 같은 줄기에 카드가 새로 끝나면 다시 보인다.
+  const id2 = w.finish("로그인 후속");
+  assert.deepEqual(w.brief().stems.map((s) => [s.branch, s.exportable]), [["stem/x", true]]);
+  assert.ok(lsStems().includes("stem/x"));
+  assert.deepEqual(watchStems(), ["stem/x"]);
+  assert.ok(id2 !== id);
+});
+
+test("help 와 queue 스킬에 q land --drop 한 줄이 있다", () => {
+  const { q } = setup();
+  assert.match(q(["help"]), /\n  q land <큐> <가지> --drop "<까닭>"/);
+  const skill = fs.readFileSync(path.resolve(HERE, "../../skills/queue/SKILL.md"), "utf8");
+  assert.match(skill, /`q land <큐> <가지> --drop "<까닭>"`/);
+});
