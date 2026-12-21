@@ -1,0 +1,27 @@
+# vX.Y.Z 태그를 밀면 공개 저장소(dotagents-release)에 올리고 npm 에 @dongpark/dotagents 를 낸다.
+# 비밀값: RELEASE_TOKEN(dotagents-release 에 contents 쓰기), NPM_TOKEN(npm 내기).
+name: release
+on:
+  push:
+    tags: ["v*.*.*"]
+permissions:
+  contents: read
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: 런처 시험
+        run: node --test --test-name-pattern="런처" tools/dotagents/test_dotagents.mjs
+      - name: 내기
+        env:
+          RELEASE_PUSH_URL: https://x-access-token:${{ secrets.RELEASE_TOKEN }}@github.com/dong-park/dotagents-release.git
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: sh scripts/release.sh "$GITHUB_REF_NAME"
