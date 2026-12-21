@@ -1789,6 +1789,9 @@ const landPath = (q) => path.join(rdir(q), "land.json");
 // 머지한 가지에 남기는 기록. land.json 에서 지운 뒤에도 「이 카드들은 이미 그 PR 에 들어갔다」를 안다.
 // 같은 토픽 카드를 하나도 새로 끝내지 않았으면 다시 내보내지 않는다(빈 PR 을 열지 않는다).
 const landMergedPath = (q) => path.join(rdir(q), "land-merged.json");
+// 주인이 내보내지 않기로 한 줄기(q land --drop). 원격 가지·카드는 그대로 두고 뺀 카드 번호·까닭·보낸 이만 남긴다.
+// 뺀 뒤에 끝난 카드(번호가 기록에 없는 끝 카드)가 생기면 다시 보인다.
+const landDroppedPath = (q) => path.join(rdir(q), "land-dropped.json");
 // 줄기 가지마다 카드 목록·남은 카드·연 PR·머지한 카드 번호. q brief·관제판·q land 가 같이 쓴다.
 // 큐 파일을 다 읽는다. 끝 카드를 열 장만 보이는 ls 항목으로 세면 오래된 끝 카드를 놓치기 때문이다.
 // 제안 카드인데 결과에 PR 이 없다: 하지 않고 끝냈거나 고칠 것이 없었다. 줄기 가지에 넣은 것이 없으니 내보낼 것으로 세지 않는다.
@@ -1796,7 +1799,7 @@ const idleProposal = (text) => /^## 제안[ \t]*$/m.test(text) && !blocks(text).
 // 줄기 PR 에 넣는 카드: 하지 않고 끝낸 제안은 뺀다.
 const stemCards = (q, stem) => stem.ids.filter((id) => !stem.idle.includes(id)).map((id) => findItem(q, id)).filter(Boolean);
 function stemsOf(q) {
-  const seen = readJson(landPath(q), {}), merged = readJson(landMergedPath(q), {});
+  const seen = readJson(landPath(q), {}), merged = readJson(landMergedPath(q), {}), dropped = readJson(landDroppedPath(q), {});
   const rows = STATES.flatMap((s) => files(q, s).map((f) => { const { it } = itemWithText(q, s, f); const text = fs.readFileSync(it.file, "utf8"); return { id: it.id, state: s, title: it.title, repos: reposOf(text), base: baseOf(text), topic: topicOf(text), idle: idleProposal(text), mtime: fs.statSync(it.file).mtimeMs }; }));
   const by = new Map();
   for (const it of rows.sort((a, b) => Number(a.id) - Number(b.id))) {
@@ -1813,7 +1816,9 @@ function stemsOf(q) {
       // 끝난 시각: 카드가 모두 끝났으면 마지막 카드 파일 시각. q2 「끝난 줄기」가 날짜로 묶는다. 안 끝났으면 null.
       ended: left.length ? null : Math.max(...cards.map((c) => c.mtime)),
       // 내보낼 수 있음: 카드가 모두 끝났고, 아직 열어 둔 PR 이 없고, 지난 머지 뒤에 새로 끝난 카드가 있다.
-      exportable: !left.length && !seen[branch]?.url && fresh.length > 0 && STEM.test(branch) };
+      exportable: !left.length && !seen[branch]?.url && fresh.length > 0 && STEM.test(branch),
+      // 뺌: q land --drop 으로 뺐고, 그 뒤에 새로 끝난 카드가 없다. q brief·ls·관제판에 보이지 않는다.
+      dropped: Boolean(dropped[branch]) && cards.every((c) => c.state !== "done" || (dropped[branch].ids ?? []).includes(c.id)) };
   });
 }
 function stemLinesOf(q, id, body) {
@@ -1903,6 +1908,15 @@ function landOpen(q, branch, { to = null, create = false } = {}) {
   writeJson(landPath(q), { ...seen, [branch]: { url: prs[0].url, ...(many ? { prs } : {}), def, to: dest, at: now() } });
   landCard(q, branch, { dest, deploy, prs }, cards);
   return { url: prs[0].url, urls: prs.map((x) => x.url), prs, def, to: dest, made: made.length > 0, cards };
+}
+// 끝난 줄기를 내보내지 않고 뺀다. 원격 가지·카드 파일·land.json 은 건드리지 않는다.
+function landDrop(q, branch, reason) {
+  const stem = stemsOf(q).find((x) => x.branch === branch);
+  if (!stem) return { error: `${q} 에 기준 브랜치가 ${branch} 인 카드가 없다.` };
+  if (stem.left.length) return { left: stem.left.map((it) => `${it.id}(${LABEL[it.state]})`) };
+  fs.mkdirSync(rdir(q), { recursive: true });
+  writeJson(landDroppedPath(q), { ...readJson(landDroppedPath(q), {}), [branch]: { ids: stem.ids, why: reason, from: FROM(), at: now() } });
+  return { ids: stem.ids };
 }
 // 관제판 행선지 고르기(x)에 보일 가지. 기본 브랜치와 release/*·staging*·develop* 원격 가지 몇 개다.
 // 가지 목록은 날짜가 없어 이름 내림차순으로 고른다(release 번호가 큰 것이 먼저다).
@@ -2844,7 +2858,7 @@ function snapshot(all, { watch = false } = {}) {
         }
       }
       // 줄기 가지: 「기준 브랜치:」가 batch/·stem/ 인 카드를 가지마다 묶는다. exportable 이면 주인이 내보낼 수 있다(dotagents/100).
-      const stems = stemsOf(q);
+      const stems = stemsOf(q).filter((st) => !st.dropped);
       return { name: q, running: cur[0] ? { id: cur[0].id, since: cur[0].started } : null, workers: cur.map((w) => ({ id: w.id, since: w.started })), inbox: files(q, "inbox").length, stems, items };
     }),
   };
@@ -3685,9 +3699,17 @@ const commands = {
   land(args) {
     ownerOnly("PR 을 열지 않는다");
     noWorker("줄기 PR 을 열거나 머지하지 않는다");
-    const f = flags(args, { merge: Array, head: Array, to: String, new: Boolean, dests: Boolean, json: Boolean });
+    const f = flags(args, { merge: Array, head: Array, to: String, new: Boolean, dests: Boolean, json: Boolean, drop: String });
     const [q, branch] = f._;
     if (!q || !branch) fail("큐와 가지를 준다. 예: q land myrepo release/agent-backend");
+    if ("drop" in f) {
+      const reason = String(f.drop ?? "").trim();
+      if (!reason) fail("--drop 뒤에 까닭을 준다. 예: q land skills stem/handover-guide --drop \"리포를 보관했다\"");
+      const r = landDrop(q, branch, reason);
+      if (r.error) fail(r.error);
+      if (r.left) fail(`${branch} 를 기준으로 한 카드 ${r.left.length}장이 아직 끝이 아니다: ${r.left.join(", ")}. 빼지 않았다.`);
+      return console.log(`${q} ${branch} 줄기를 뺐다 (카드 ${r.ids.join(", ")}) · 까닭: ${reason}\n원격 가지와 카드는 그대로다. 같은 줄기 카드가 새로 끝나면 다시 보인다.`);
+    }
     if (f.merge) {
       // 리포가 여럿인 줄기는 --merge <PR> --head <커밋> 쌍을 PR 마다 준다. 열어 둔 줄기 PR 이 여럿이면 모두 주어야 머지한다.
       const urls = f.merge, heads = f.head ?? [];
@@ -3778,6 +3800,7 @@ const commands = {
       "  q events --path                 전이 로그 파일 경로",
       "  q env <큐> [add \"한 줄\"]         큐 환경 메모(~/.queue/<큐>/ENV.md). 일꾼 시작 글에 붙는다. add 는 날짜·카드 번호를 붙이고 비밀처럼 보이는 줄은 거절한다",
       "  q land <큐> <가지> [--to <행선지> [--new]]  그 가지를 「기준 브랜치:」로 한 카드가 모두 끝이면 가지 → 행선지 PR 을 연다. 머지는 하지 않는다. 행선지가 없으면 기본 브랜치(배포)다. 원격에 없는 행선지는 --new 일 때만 기본 브랜치에서 만든다",
+      "  q land <큐> <가지> --drop \"<까닭>\"  카드가 모두 끝난 줄기를 내보내지 않고 brief·ls·관제판에서 뺀다. 원격 가지·카드는 그대로 두고 .run/land-dropped.json 에 까닭·Q_FROM 을 남긴다. 남은 카드가 있으면 거절한다. 같은 줄기 카드가 새로 끝나면 다시 보인다",
       "  q land <큐> <가지> --dests --json  관제판 x 행선지 고르기에 보일 가지: 기본 브랜치와 release/*·staging*·develop* 가지",
       "  q land <큐> <가지> --merge <PR> --head <커밋> [--merge <PR> --head <커밋>]...  주인이 통합 시험 뒤 승인한 줄기 PR 을 그 head 로만 스쿼시 머지한다. 리포가 여럿인 줄기는 리포마다 PR 이 하나이고, 모든 PR 의 head 가 맞을 때만 모두 머지한다. 관제판은 내보낼 수 있는 줄기 머리줄에서 x 로 행선지를 고르고 q land --to 를 부른다",
       "  q tick [--json]                러너 한 번. 타이머가 1분마다 부른다. 「나에게」 결과 카드 PR 의 검사도 읽어 둔다(Q_CI=0 이면 안 읽는다)",
