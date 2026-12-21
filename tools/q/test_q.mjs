@@ -3104,7 +3104,7 @@ test("관제판 키 목록: 입력줄 키 안내와 ? 목록이 같은 키 목�
     { wait: " ▾ a · " }, { snap: "view" }, { keys: "y" }, { snap: "x" },
     { keys: "?" }, { snap: "help" }, { keys: "\x1b" },
     { keys: "a" }, { snap: "write" }, { keys: "\x1b" },
-  ], { cols: 230, rows: 90 });
+  ], { cols: 230, rows: 100 }); // 키 목록이 한 칸에 다 들게(agent-env/520 에서 줄기 빼기 키를 더함)
   const s = r.snaps;
   // 보기 모드 입력줄: 「❯ 안내 · 안내」. 안내마다 맨 앞이 KEYS 의 키다(A·B 는 A/B).
   const hints = inputOf(s.view).replace(/^❯ /, "").split(" · ");
