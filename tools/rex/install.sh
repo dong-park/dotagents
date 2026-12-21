@@ -59,6 +59,23 @@ for ep, labels in by.items():
         print(f"! rex hosts: {names} 의 주소가 {ep} 로 겹친다. rexboard 에 같은 패널이 두 줄씩 뜬다. 하나만 남긴다: rex hosts remove <이름>", file=sys.stderr)
 ' || true
   fi
+
+  # 3c. Remote Control 이 꺼져 있으면 rexboard 의 enter(창 이동)가 실패한다. 없는 세션으로 session.select 를 보내 화면은 그대로 두고 거절만 본다.
+  if [ "$DRY" = 0 ]; then
+    app_ids="$("$rex_bin" client ls --json 2>/dev/null | python3 -c '
+import json, sys
+for c in json.load(sys.stdin).get("clients") or []:
+    if (c.get("info") or {}).get("kind") == "app" and c.get("connection_state") == "connected":
+        print(c["client_id"])
+' 2>/dev/null || true)"
+    for id in $app_ids; do
+      probe="$("$rex_bin" do -C "$id" session.select session_id=session:00000000-0000-0000-0000-000000000000 2>&1 || true)"
+      if [[ "$probe" == *"not accepting actions"* ]]; then
+        echo "! Rex 앱의 Remote Control 이 꺼져 있다. rexboard 에서 enter 로 패널에 가지 못한다. Rex 설정 > General > Remote Control 을 켠다." >&2
+        break
+      fi
+    done
+  fi
 fi
 
 # 4. rexboard serve 가 옛 설정과 호스트 목록을 들고 있지 않게 끈다. 다음 rexboard 명령이 새로 띄운다.
