@@ -830,9 +830,12 @@ else if (a === "api") {
   // 여러 리포 줄기(dotagents/360): branches_by[리포]·defaults[리포] 가 있으면 그 리포의 가지·기본 브랜치다.
   const rp = (at.match(/^repos\\/([^/]+\\/[^/?]+)/) ?? [])[1];
   if (/\\/branches\\?/.test(at)) { save(); console.log(JSON.stringify(((s.branches_by ?? {})[rp] ?? s.branches ?? Object.keys(s.refs)).map((name) => ({ name })))); process.exit(0); }
+  // 줄기 가지 확인(agent-env/520): branches/<가지> 는 s.gone 에 든 가지면 404, 아니면 있다.
+  const bh = at.match(/^repos\\/[^/]+\\/[^/]+\\/branches\\/(.+)$/);
+  if (bh) { save(); if ((s.gone ?? []).includes(bh[1])) { process.stderr.write("gh: Branch not found (HTTP 404)\\n"); process.exit(1); } console.log(JSON.stringify({ name: bh[1] })); process.exit(0); }
   const m = at.match(/^repos\\/[^/]+\\/[^/]+(?:\\/git\\/ref\\/heads\\/(.+))?$/);
   if (args.includes("POST")) { s.refs[args.find((x) => x.startsWith("ref=")).slice("ref=refs/heads/".length)] = args.find((x) => x.startsWith("sha=")).slice(4); save(); console.log("{}"); }
-  else if (m && m[1] == null) { save(); console.log(JSON.stringify({ default_branch: (s.defaults ?? {})[rp] ?? s.default_branch ?? "main" })); }
+  else if (m && m[1] == null) { save(); console.log(JSON.stringify({ default_branch: (s.defaults ?? {})[rp] ?? s.default_branch ?? "main", archived: (s.archived ?? []).includes(rp) })); }
   else if (m && m[1] in s.refs) { save(); console.log(JSON.stringify({ object: { sha: s.refs[m[1]] } })); }
   else { save(); process.stderr.write("gh: Not Found (HTTP 404)\\n"); process.exit(1); }
 }
@@ -6286,6 +6289,91 @@ test("N5 q land 는 그 가지를 기준으로 한 카드가 남았으면 번호
   assert.throws(() => w.q(["land", "a", "release/x"], "", { Q_ROLE: "review" }), /검토는/);
 });
 
+// ---------- 막힌 줄기·내보내기 실패 (agent-env/520) ----------
+// 줄기 카드 하나를 끝까지 보낸다. 끝나면 그 줄기는 내보낼 수 있다.
+function stemDone(w, branch, title = "로그인") {
+  const no = w.q(["add", "--queue", "a"], specBase(title, branch)).match(/a\/(\d+)/)[1];
+  w.q(["tick"]);
+  w.q(["done"], `됐다\nPR: https://github.com/z/r/pull/${Number(no)}`, { Q_QUEUE: "a", Q_ITEM: no });
+  w.finish(w.fake().runs.find((r) => r.labels.includes(`q.item=${no}`)).t);
+  w.q(["ok", `a/${no}`]);
+  return no;
+}
+const lsStem = (w, branch) => JSON.parse(w.q(["ls", "--json"])).queues.find((x) => x.name === "a").stems.find((x) => x.branch === branch);
+const stemLog = (w) => { try { return JSON.parse(fs.readFileSync(path.join(w.env.Q_HOME, "a", ".run", "stem-log.json"), "utf8")); } catch { return {}; } };
+
+test("520 리포가 보관됐거나 원격에 가지가 없는 줄기는 exportable:false 와 까닭을 내고, q land 는 PR 을 열려 하지 않는다", () => {
+  const w = setup();
+  const g = withGh(w.env, {});
+  Object.assign(w.env, { Q_GH: g.Q_GH, Q_FAKE_GH: g.Q_FAKE_GH });
+  const set = (c) => { const s = g.read(); Object.assign(s, c); fs.writeFileSync(g.Q_FAKE_GH, JSON.stringify(s)); };
+  stemDone(w, "stem/x");
+  assert.equal(lsStem(w, "stem/x").exportable, true);
+  // tick 이 줄기를 보고(Q_AUTO=1) 리포 보관됨을 적는다.
+  set({ archived: ["z/r"] });
+  const out = JSON.parse(w.q(["tick", "--json"], "", { Q_AUTO: "1" }))[0];
+  assert.deepEqual(out.stem_blocked, ["stem/x"]);
+  let st = lsStem(w, "stem/x");
+  assert.deepEqual([st.exportable, st.blocked], [false, "리포 보관됨"]);
+  assert.deepEqual(JSON.parse(w.q(["brief", "--json"])).stems.map((s) => [s.branch, s.exportable, s.blocked]), [["stem/x", false, "리포 보관됨"]]);
+  const text = w.q(["brief"]);
+  assert.match(text, /내보낼 수 없는 줄기 1개 \(a\/로그인 · 리포 보관됨\) · 관제판 줄기 머리줄에서 X 로 뺀다/);
+  assert.doesNotMatch(text, /내보낼 줄기 /);
+  // q land 는 PR 을 열려 하지 않는다.
+  assert.match(failText(() => w.q(["land", "a", "stem/x"])), /stem\/x 는 리포 보관됨\. PR 을 열지 않았다\. 빼려면 q land a stem\/x --drop "리포 보관됨"/);
+  assert.deepEqual(g.read().calls.filter((c) => c.startsWith("create")), []);
+  // 원격 가지 없음: q land 가 보고 까닭을 남긴다.
+  set({ archived: [], gone: ["stem/x"] });
+  assert.match(failText(() => w.q(["land", "a", "stem/x"])), /stem\/x 는 원격 가지 없음\. PR 을 열지 않았다/);
+  st = lsStem(w, "stem/x");
+  assert.deepEqual([st.exportable, st.blocked], [false, "원격 가지 없음"]);
+  assert.deepEqual(g.read().calls.filter((c) => c.startsWith("create")), []);
+  // 빼면 막힌 줄기도 q brief 에서 빠진다.
+  w.q(["land", "a", "stem/x", "--drop", "원격 가지 없음"]);
+  assert.equal(JSON.parse(w.q(["brief", "--json"])).stems, undefined);
+  assert.match(failText(() => w.q(["land", "a", "stem/x"])), /stem\/x 는 뺀 줄기다/);
+  // 풀리고(가지가 다시 있다) 새 카드가 끝나면 q land 가 PR 을 열고 막힘 기록을 지운다.
+  set({ gone: [] });
+  stemDone(w, "stem/x", "로그아웃");
+  assert.match(w.q(["land", "a", "stem/x"]), /PR 을 열었다/);
+  assert.equal(stemLog(w)["stem/x"], undefined);
+});
+
+test("520 tick 은 막힌 줄기가 풀리면 막힘 기록을 지운다", () => {
+  const w = setup();
+  const g = withGh(w.env, {});
+  Object.assign(w.env, { Q_GH: g.Q_GH, Q_FAKE_GH: g.Q_FAKE_GH });
+  const set = (c) => { const s = g.read(); Object.assign(s, c); fs.writeFileSync(g.Q_FAKE_GH, JSON.stringify(s)); };
+  stemDone(w, "stem/x");
+  set({ gone: ["stem/x"] });
+  w.q(["tick", "--json"], "", { Q_AUTO: "1" });
+  assert.equal(lsStem(w, "stem/x").blocked, "원격 가지 없음");
+  set({ gone: [] });
+  fs.rmSync(path.join(w.env.Q_HOME, "a", ".run", "stem-check.json"));   // 10분 간격을 건너뛴다
+  w.q(["tick", "--json"], "", { Q_AUTO: "1" });
+  const st = lsStem(w, "stem/x");
+  assert.deepEqual([st.exportable, st.blocked], [true, undefined]);
+});
+
+test("520 gh pr create 가 실패하면 그 문구가 줄기 기록에 남고 q brief 에 보인다. 열면 지운다", () => {
+  const w = setup();
+  const g = withGh(w.env, {});
+  Object.assign(w.env, { Q_GH: g.Q_GH, Q_FAKE_GH: g.Q_FAKE_GH });
+  const set = (c) => { const s = g.read(); Object.assign(s, c); fs.writeFileSync(g.Q_FAKE_GH, JSON.stringify(s)); };
+  stemDone(w, "stem/x");
+  set({ create_fail: ["z/r"] });
+  assert.match(failText(() => w.q(["land", "a", "stem/x", "--to", "main"])), /PR 을 열지 못했다: create failed/);
+  const st = lsStem(w, "stem/x");
+  assert.equal(st.exportable, true, "실패한 줄기는 다시 내보낼 수 있다");
+  assert.match(st.failed.error, /PR 을 열지 못했다: create failed/);
+  assert.equal(stemLog(w)["stem/x"].failed.to, "main");
+  assert.match(JSON.parse(w.q(["brief", "--json"])).stems[0].failed.error, /create failed/);
+  assert.match(w.q(["brief"]), /내보낼 줄기 1개 \(a\/로그인 · 지난 내보내기 실패: PR 을 열지 못했다: create failed\)/);
+  set({ create_fail: [] });
+  assert.match(w.q(["land", "a", "stem/x"]), /PR 을 열었다/);
+  assert.equal(stemLog(w)["stem/x"], undefined);
+});
+
 test("N5 q land --merge 는 줄기 PR 을 승인한 head 로만 스쿼시 머지한다", () => {
   const LAND = "https://github.com/z/r/pull/99";
   const w = setup();
@@ -8465,4 +8553,29 @@ test("help 와 queue 스킬에 q land --drop 한 줄이 있다", () => {
   assert.match(q(["help"]), /\n  q land <큐> <가지> --drop "<까닭>"/);
   const skill = fs.readFileSync(path.resolve(HERE, "../../skills/queue/SKILL.md"), "utf8");
   assert.match(skill, /`q land <큐> <가지> --drop "<까닭>"`/);
+});
+
+// ---------- 관제판(q watch) 막힌 줄기·빼기 (agent-env/520) ----------
+test("520 q watch: 막힌 줄기는 머리줄에 까닭이 보이고 x 는 PR 을 열려 하지 않는다. X → y 는 q land --drop 을 부른다", async () => {
+  const { treeRows, lineHeadParts, Board } = await import("./tui.mjs");
+  const st = { machine: "m1", queue: "skills", branch: "stem/handover-guide", topic: "검사기", count: 1, ids: ["010"], exportable: false, blocked: "리포 보관됨" };
+  const heads = treeRows([], { stems: [st], lines: [] }).filter((r) => r.stem);
+  assert.equal(heads.length, 1);
+  assert.match(lineHeadParts(heads[0].line)[1].map((x) => x[1]).join(""), /리포 보관됨 · X 빼기/);
+  assert.equal(treeRows([], { stems: [{ ...st, blocked: undefined }], lines: [] }).filter((r) => r.stem).length, 0, "내보낼 수도 막히지도 않은 줄기는 머리줄이 없다");
+  assert.match(lineHeadParts({ ...heads[0].line, stem: { ...st, blocked: undefined, exportable: true, failed: { error: "x" } } })[1].map((x) => x[1]).join(""), /내보낼 수 있음 · 내보내기 실패/);
+  const calls = [];
+  const b = new Board({ self: "m1", fmt: { hm: () => "00:00" }, chatLine: () => "", inboxMark: () => "결과", q: async (args, remote) => { calls.push([args, remote]); return { code: 0, out: "뺐다", err: "" }; } }, { color: false });
+  b.draw = () => {}; b.localChanged = () => {};
+  b.curLine = () => heads[0].line;
+  await b.exportStem();
+  assert.deepEqual(calls, [], "x 는 막힌 줄기에 q land 를 부르지 않는다");
+  assert.match(b.s.notice?.text ?? JSON.stringify(b.s.notice), /리포 보관됨 · PR 을 열지 않는다 · X 로 뺀다/);
+  b.askDropStem();
+  assert.equal(b.s.mode, "dropstem");
+  b.dropStemNo();
+  assert.deepEqual([b.s.mode, calls.length], ["view", 0]);
+  b.askDropStem();
+  await b.dropStemYes();
+  assert.deepEqual(calls, [[["land", "skills", "stem/handover-guide", "--drop", "리포 보관됨"], null]]);
 });
