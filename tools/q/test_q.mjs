@@ -6913,7 +6913,7 @@ test("크루즈 ⑧ 러너가 확인함을 쓰지 못한 결과는 결과마다 
   assert.deepEqual(out.cruise_chief, ["010"]);
   const dms = calls().filter((a) => a[0] === "dm" && a[1] === "chief");
   assert.equal(dms.length, 1);
-  assert.deepEqual(dms[0].slice(0, 5), ["dm", "chief", "--from", "me", "--json"]);
+  assert.deepEqual(dms[0].slice(0, 5), ["dm", "chief", "--from", "runner", "--json"], "러너 이름으로 보낸다. bot 이 chief 창이 아닌 조용한 쓰레드로 전한다");
   assert.match(dms[0][5], /^a\/010 결과를 판정한다\./);
   assert.ok(calls().some((a) => a.join(" ") === "dm flush"), "tick 마다 미뤄 둔 귓속말을 전한다");
   assert.match(w.q(["brief"]), /a\/010 일 010 · chief 봇에 판정 맡김/);
