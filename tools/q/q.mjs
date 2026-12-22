@@ -1437,10 +1437,17 @@ function cruise(q) {
     const ok = confirmOf(it, res);
     if (ok.why) { out.error.push(`${it.id}: ${ok.why}`); continue; }
     if (!ok.ok) {
-      // CI 가 돌거나 실패했으면 기다린다. 그 밖에는 결과마다 한 번 chief 봇에 판정을 맡긴다.
-      if (ok.hold || !CHIEF() || st.done.includes("chief")) continue;
+      // CI 가 돌거나 실패했으면 기다린다. 그 밖에는 카드·결과·PR head 마다 한 번 chief 봇에 판정을 맡긴다.
+      // 보낸 것은 rec.chief_dm 에 적는다. cruise 칸이 덮여도 다시 보내지 않는다. chief_dm 이 없던 옛 기록은 cruise 의 chief 로 본다.
+      if (ok.hold || !CHIEF()) continue;
+      const head = ok.head ?? rec.ci?.head ?? null, asked = readJson(rp, {}).chief_dm ?? [];
+      if (asked.some((a) => a.hash === hash && a.head === head) || (st.done.includes("chief") && !asked.some((a) => a.hash === hash))) continue;
+      // confirmOf 가 gh 를 부르는 사이 판정이 남았거나 카드가 나에게를 떠났을 수 있다. 그러면 맡기지 않는다.
+      const ck = readJson(rp, {}).check;
+      if (ck && (ck.hash === hash || (head && ck.head === head)) || !fs.existsSync(it.file)) continue;
       const r = chiefDm(`${q}/${it.id} 결과를 판정한다. 러너가 확인함을 자동으로 쓰지 못했다. chief 스킬대로 q check 로 판정을 남긴다.`);
       if (r.code !== 0) { out.error.push(`${it.id}: chief 봇에 못 맡겼다 · ${(r.err || r.out).trim().split("\n")[0] || `종료 코드 ${r.code}`}`); continue; }
+      writeJson(rp, { ...readJson(rp, {}), chief_dm: [...asked, { hash, head, at: now() }] });
       save({ done: [...st.done, "chief"], chief_at: now() });
       autoNote(it, "chief 봇에 판정 맡김", "러너가 확인함을 자동으로 쓰지 못했다");
       out.chief.push(it.id);
