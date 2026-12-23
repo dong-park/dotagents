@@ -33,6 +33,7 @@
 #   bash install.sh --components skills,commands
 #   bash install.sh --components lazygit   # 선택: lazygit+delta+difftastic (tools/lazygit)
 #   bash install.sh --components rex       # 선택: Rex 설정과 rexboard, Cmd+. 목록 창 (tools/rex)
+#   bash install.sh --components shell     # 선택: zsh 공통 설정과 starship 프롬프트 (tools/shell)
 #   bash install.sh --force --dry-run   # 기본은 기기에 있던 파일·링크를 남기고 건너뛴다. --force 면 백업한 뒤 바꾼다
 #   bash install.sh --doctor          # 설치 상태 점검만
 #
@@ -70,7 +71,7 @@ agents|$HOME/.agents/skills|"
 FORCE=0
 DRY=0
 DOCTOR=0
-# lazygit·rex 는 선택 컴포넌트라 기본값에 없다 — --components lazygit,rex 로 켠다
+# lazygit·rex·shell 은 선택 컴포넌트라 기본값에 없다 — --components lazygit,rex,shell 로 켠다
 COMPONENTS="skills,subagents,hooks,commands,instructions,pi-config,bin,q2"
 # 전역 지침을 불러오는 줄. ~/.claude/CLAUDE.md 에 이 한 줄만 더한다. uninstall.sh 가 같은 줄을 뺀다.
 IMPORT_LINE="@dotagents-global.md"
@@ -97,7 +98,7 @@ while [ $# -gt 0 ]; do
       AGENTS="$1"
       ;;
     -h|--help)
-      sed -n '2,44p' "$0"
+      sed -n '2,45p' "$0"
       exit 0
       ;;
     *)
@@ -711,6 +712,14 @@ if component_enabled rex; then
   step "opt  Rex 설정 + rexboard (tools/rex)"
   rex_args=(); [ "$DRY" = 1 ] && rex_args+=(--dry-run)
   bash "$CC_DIR/tools/rex/install.sh" ${rex_args[@]+"${rex_args[@]}"} || fail "rex install failed (see above)"
+fi
+
+# --- optional: shell -----------------------------------------------------------
+
+if component_enabled shell; then
+  step "opt  zsh 설정 + starship (tools/shell)"
+  sh_args=(); [ "$DRY" = 1 ] && sh_args+=(--dry-run)
+  bash "$CC_DIR/tools/shell/install.sh" ${sh_args[@]+"${sh_args[@]}"} || fail "shell install failed (see above)"
 fi
 
 # --- done ---------------------------------------------------------------------

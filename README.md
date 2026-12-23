@@ -113,7 +113,10 @@ npx skills add dong-park/dotagents-release -g
 | `bot` | 봇 폴더를 만들고 고친다. 기본 자리는 `~/agents/<id>`다 |
 | `dotagents` | 설치·업데이트·새 버전 확인 |
 
-선택 설치: `--components lazygit`, `--components rex`.
+선택 설치: `--components lazygit`, `--components rex`, `--components shell`.
+
+`shell`은 `~/.zshrc` 첫 줄에 `tools/shell/zshrc`를 불러오는 줄을 넣고, `~/.config/starship.toml`을 링크한다.
+개인용 alias와 키는 `~/.zshrc`의 그 줄 아래에 둔다. 저장소에는 넣지 않는다.
 
 ### pi 확장
 
