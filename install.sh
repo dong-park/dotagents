@@ -13,6 +13,8 @@
 #   Codex        ~/.codex/skills/<name>
 #                ~/.agents/skills/<name>   (user-tier path per Codex docs)
 #                ~/.codex/AGENTS.md        (← global/AGENTS.md, 전역 지침)
+#   Capy         ~/.capy/drive/user-*/{skills,rules,AGENTS.md} (← scripts/capy-sync.py, 링크가 아닌 사본.
+#                드라이브가 없는 기기는 건너뜀)
 #   pi           ~/.pi/agent/APPEND_SYSTEM.md (← scripts/build-pi-system.sh, 전역 지침 생성 파일.
 #                pi가 없는 기기는 건너뜀. 스킬은 ~/.agents/skills 로 읽는다)
 #                ~/.pi/agent/settings.json (← pi/settings.json 공통값을 합침), ~/.pi/agent/{themes,zentui.json,extensions/{eko24ive-pi-ask.json,linked-images.ts,mermaid-view,rich-answer,compact-paste.ts,auto-compact.ts,hop-arrival.ts,provider-limits.ts,monitor-tui-only.ts,cc-transcript.ts,task-title.ts,work-hint.ts,plan-graph.ts,agent-status.ts,pi-sessions.ts,model-fallback,background},bin/pi-role,auto-compact.json} (← pi/, pi-config)
@@ -76,7 +78,7 @@ COMPONENTS="skills,subagents,hooks,commands,instructions,pi-config,bin,q2"
 # 전역 지침을 불러오는 줄. ~/.claude/CLAUDE.md 에 이 한 줄만 더한다. uninstall.sh 가 같은 줄을 뺀다.
 IMPORT_LINE="@dotagents-global.md"
 # comma-separated; default = all known agents
-AGENTS="claude,cursor,grok,codex,agents,pi"
+AGENTS="claude,cursor,grok,codex,agents,pi,capy"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -301,6 +303,10 @@ $AGENT_ROWS
 EOF
 
   echo ""
+  if agent_enabled capy; then
+    python3 "$CC_DIR/scripts/capy-sync.py" check --components "$COMPONENTS" || PROBLEMS=$((PROBLEMS + 1))
+  fi
+
   if [ "$PROBLEMS" = 0 ]; then
     bold "✓ doctor: 문제 없음"
   else
@@ -664,6 +670,15 @@ EOF
 # 본문이 가리키는 ~/.claude/rules/ 는 claude instructions 설치가 만든다.
 if agent_enabled codex && component_enabled instructions; then
   link_dir "$CC_DIR/global/AGENTS.md" "$CODEX_DIR/AGENTS.md"
+fi
+
+# --- 4a. Capy 개인 드라이브 ------------------------------------------------------
+
+if agent_enabled capy; then
+  step "4a/5 Capy 개인 드라이브"
+  capy_args=(); [ "$DRY" = 1 ] && capy_args+=(--dry-run); [ "$FORCE" = 1 ] && capy_args+=(--force)
+  python3 "$CC_DIR/scripts/capy-sync.py" sync --components "$COMPONENTS" ${capy_args[@]+"${capy_args[@]}"} \
+    || warn "capy: 동기화 실패 (see above)"
 fi
 
 # --- 4b. 명령 (~/.local/bin) ----------------------------------------------------

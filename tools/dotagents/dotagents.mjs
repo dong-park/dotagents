@@ -19,6 +19,7 @@ export const AGENTS = [
   { id: "claude", label: "Claude Code", dir: ".claude" },
   { id: "pi", label: "pi", dir: ".pi" },
   { id: "codex", label: "Codex", dir: ".codex" },
+  { id: "capy", label: "Capy", dir: ".capy" },
   { id: "cursor", label: "Cursor", dir: ".cursor" },
   { id: "grok", label: "Grok", dir: ".grok" },
   { id: "agents", label: "공용 ~/.agents (Gemini 등)", always: true },

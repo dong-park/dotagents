@@ -1,7 +1,7 @@
 # dotagents
 
 내 에이전트 환경 전체다. 스킬, 지침, pi 확장, 터미널 도구, 설치 스크립트를 한 저장소에 둔다.
-Claude Code, Codex, pi, Cursor, Grok, Gemini CLI가 같은 스킬과 지침을 읽는다.
+Claude Code, Codex, pi, Cursor, Grok, Gemini CLI, Capy가 같은 스킬과 지침을 읽는다.
 
 ## 설치
 
@@ -60,6 +60,16 @@ npm 없이 하려면 `curl -fsSL https://raw.githubusercontent.com/dong-park/dot
 ```sh
 npx skills add dong-park/dotagents-release -g
 ```
+
+## Capy
+
+Capy는 개인 드라이브(`~/.capy/drive/user-*`)의 `AGENTS.md`와 `skills/`를 읽는다. 드라이브는 Capy 스레드가 도는 동안 동기화하므로 **Capy 스레드에서** 돌린다.
+
+```sh
+~/dotagents/install.sh --agents capy --components skills,instructions
+```
+
+링크가 아니라 사본이라 원본을 고치면 다시 돌린다. 직접 만들거나 드라이브에서 고친 파일은 남긴다. 드라이브가 여러 개면 `CAPY_DRIVE`로 고른다.
 
 ## 개인 설정
 

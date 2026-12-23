@@ -58,7 +58,7 @@ agents|$HOME/.agents/skills|"
 DRY=0
 RESTORE=0
 COMPONENTS="skills,subagents,hooks,commands,instructions,pi-config,bin,q2"
-AGENTS="claude,cursor,grok,gemini,codex,agents,pi"
+AGENTS="claude,cursor,grok,gemini,codex,agents,pi,capy"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -241,6 +241,11 @@ EOF
 
 if agent_enabled codex && component_enabled instructions; then
   unlink_if_ours "$CODEX_DIR/AGENTS.md"
+fi
+
+if agent_enabled capy; then
+  capy_args=(); [ "$DRY" = 1 ] && capy_args+=(--dry-run)
+  python3 "$CC_DIR/scripts/capy-sync.py" remove --components "$COMPONENTS" ${capy_args[@]+"${capy_args[@]}"}
 fi
 
 # pi 지침은 링크가 아니라 생성 파일이다. 첫 줄 표시로 우리 파일인지 가린다.
