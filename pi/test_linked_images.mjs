@@ -90,3 +90,21 @@ test("그림에 넘기는 폭은 상한에서 멈춘다. 넓은 창끼리 오가
   for (const w of [239, 117, 82, 70]) image.render(w);
   assert.deepEqual(seen, [82, 82, 82, 70]);
 });
+
+test("겹침 창이 떠 있어도 그림 줄을 통째로 지우지 않는다", async () => {
+  const { keepImages } = await import("./extensions/linked-images.ts");
+  const image = "\x1b_Ga=T,i=1;AAAA\x1b\\";
+  class Tui {
+    overlay = true;
+    hasOverlay() { return this.overlay; }
+    // pi-fold 의 가드처럼 겹침 창이 보이면 그림 줄을 비운다.
+    compositeOverlays(lines) { return lines.map((l) => (this.hasOverlay() && l.includes("\x1b_G") ? "" : l)); }
+  }
+  const tui = new Tui();
+  assert.deepEqual(tui.compositeOverlays([image]), [""]);
+  keepImages(tui);
+  keepImages(tui);
+  assert.deepEqual(tui.compositeOverlays([image, "글"]), [image, "글"]);
+  assert.equal(tui.hasOverlay(), true);
+  assert.equal(Object.hasOwn(tui, "hasOverlay"), false);
+});
