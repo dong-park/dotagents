@@ -14,7 +14,7 @@ const { Stage, digest, list, load, projectOf, save, sessionFile, stateOf, stepOf
 
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
 function make(cards, size = {}) {
-  const did = [], io = Object.fromEntries(["open", "finish", "create", "url", "quit"].map((n) => [n, (v) => did.push([n, v?.id ?? v])]));
+  const did = [], io = Object.fromEntries(["open", "finish", "create", "leave", "url", "quit"].map((n) => [n, (v) => did.push([n, v?.id ?? v])]));
   const p = new Panel({ width: 54, height: 44, name: "시험", io, ...size });
   p.cards = cards.map((c) => ({ state: "idle", at: 1, created: Number(c.id), said: "", now: "", message: "", pr: null, prompt: "", ...c }));
   p.move(0);
@@ -58,6 +58,7 @@ test("카드는 확인할 것, 하는 중, 끝남으로 나뉘고 상태마다 �
 
 test("Enter 는 열고, x 는 마친 일이면 바로, 일하는 중이면 두 번 눌러야 끝낸다", () => {
   const p = make([{ id: "1", title: "마친 일" }, { id: "2", title: "하는 일", state: "working" }]);
+  press(p, "right", "left"); assert.deepEqual(p.did.splice(0), [["open", "1"], ["leave", undefined]]);
   press(p, "enter", "x"); assert.deepEqual(p.did, [["open", "1"], ["finish", "1"]]);
   p.pick = "2"; press(p, "x"); assert.equal(p.did.length, 2); assert.match(screen(p), /한 번 더 누르면/);
   press(p, "k", "j", "x"); assert.equal(p.did.length, 2);

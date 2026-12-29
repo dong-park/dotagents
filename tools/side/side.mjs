@@ -12,7 +12,7 @@ const self = process.env.REX_BLOCK;
 if (!process.stdin.isTTY || !process.stdout.isTTY || !o.dir || !o.owner || !o.block || !o.lock || !self) { console.error("side: pi 에서 /side 로 연다."); process.exit(2); }
 
 const out = process.stdout, project = projectOf(o.dir), stage = new Stage({ owner: o.block, self, session: rexSessionOf(o.block) });
-const mark = () => writeJson(o.lock, { pid: process.pid, block: self, showing: stage.showing });
+const mark = () => writeJson(o.lock, { pid: process.pid, block: self, showing: stage.showing, session: stage.session });
 let prev = [], timer = null, closed = false, esc = null, share = 0.36;
 const draw = () => { timer ??= setTimeout(() => {
   timer = null;
@@ -49,6 +49,7 @@ const panel = new Panel({ width: out.columns, height: out.rows, name: project.na
   }),
   finish: (v) => { attempt(() => finish({ ...load(v.id), pr: v.pr })); refresh(); panel.say(`끝냈습니다. 끝남에서 다시 열 수 있습니다`, S.green, 3000); },
   create: (text) => { attempt(() => start({ title: oneLine(text.split("\n")[0]).slice(0, 60), prompt: text, cwd: o.dir }, stage.session)); refresh(); },
+  leave: () => attempt(() => stage.focus(o.block)),
   url: (u) => spawn("open", [u], { stdio: "ignore", detached: true }).unref(), quit,
 } });
 attempt(mark);

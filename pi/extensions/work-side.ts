@@ -1,18 +1,21 @@
 // 카드 한 장이 pi 하나인 작업판. 치프 pi 가 card 도구로 일을 나눠 맡기고, 오른쪽 칸에서 그 pi 들을 보고 연다.
-//   치프 pi:     /side, Ctrl+Shift+B 로 작업판을 여닫는다. 카드가 열려 있으면 목록으로 돌린다. card 도구를 쓴다.
-//   카드의 pi:   Ctrl+Shift+B 로 목록으로 돌아간다. SIDE_CARD 가 있으면 카드의 pi 다. 카드를 또 만들지 않는다.
+//   입력칸이 비었을 때 화살표로 오간다. 치프 → 목록 → 카드, 카드 ← 목록 ← 치프.
+//   치프 pi:     → 로 작업판을 열고 그리로 간다. /side, Ctrl+Shift+B 는 여닫기다. card 도구를 쓴다.
+//   카드의 pi:   ← 나 맨 위 줄 누르기로 목록에 돌아간다. 질문 창에서는 ← 가 질문을 넘기므로 누르기나 Ctrl+Shift+B 를 쓴다. SIDE_CARD 가 있으면 카드의 pi 다. 카드를 또 만들지 않는다.
 // 화면은 tools/side/side 가 Rex 오른쪽 칸에서 그린다. pi 안에 그리면 대화를 덮는다.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isKeyRelease, matchesKey, Text } from "@earendil-works/pi-tui";
+import { isKeyRelease, matchesKey, MouseRegion, Text } from "@earendil-works/pi-tui";
 
 const here = path.dirname(fs.realpathSync(fileURLToPath(import.meta.url)));
 const SIDE = path.join(here, "../../tools/side");
 const KEY = "ctrl+shift+b";
 
 // 작업판 폭은 46~60칸이다. 비율은 pi 칸에서 떼어 줄 몫이다.
+// 초점이 빈 입력칸에 있을 때만 참이다. 질문 창과 고르기 창의 화살표를 빼앗지 않는다.
+export const atEmptyEditor = (tui: any) => { const f = tui?.getFocusedComponent?.(); return typeof f?.getText === "function" && f.getText() === ""; };
 export const ratioOf = (cols: number) => Math.min(50, Math.round((Math.max(46, Math.min(60, Math.round(cols * 0.36))) / cols) * 100));
 
 export default async function (pi: ExtensionAPI) {
@@ -24,12 +27,23 @@ export default async function (pi: ExtensionAPI) {
 		// 단축키로 등록하면 질문 창이 떠 있는 동안 듣지 않는다. 터미널 입력에서 먼저 받는다.
 		pi.on("session_start", (_e, ctx) => {
 			if (ctx.mode !== "tui") return;
-			ctx.ui.setWidget("work-side", [ctx.ui.theme.fg("dim", " ‹ 작업 목록 Ctrl+Shift+B")]);
-			ctx.ui.onTerminalInput((data) => {
-				if (isKeyRelease(data) || !matchesKey(data, KEY)) return;
+			let tui: any;
+			const back = () => {
 				const at = locks().find((l) => l.showing === block);
 				if (at) process.kill(at.pid, "SIGUSR2");
 				else ctx.ui.notify("이 대화를 연 작업판이 없습니다", "warning");
+			};
+			ctx.ui.setWidget("work-side", (t: any, theme: any) => {
+				tui = t;
+				return new MouseRegion(new Text(theme.fg("dim", "‹ 작업 목록 (←)"), 1, 0), (event: any) => {
+					if (event.type !== "click" || event.button !== "left") return undefined;
+					back();
+					return { handled: true };
+				});
+			});
+			ctx.ui.onTerminalInput((data) => {
+				if (isKeyRelease(data) || !(matchesKey(data, KEY) || (matchesKey(data, "left") && atEmptyEditor(tui)))) return;
+				back();
 				return { consume: true };
 			});
 		});
@@ -38,8 +52,8 @@ export default async function (pi: ExtensionAPI) {
 
 	const lock = path.join(cards.DIR, `${String(block).replace(/\W/g, "_")}.json`);
 	const running = () => { try { const l = JSON.parse(fs.readFileSync(lock, "utf8")); return cards.alive(l.pid) ? l : null; } catch { return null; } };
-	const open = async (ctx: ExtensionContext) => {
-		const r = await pi.exec(process.env.REX_BIN_DIR ? path.join(process.env.REX_BIN_DIR, "rex") : "rex", ["split", "-b", block!, "--split=right", "--ratio", String(ratioOf(process.stdout.columns || 160)), "--focus=false", "--label", "작업", "--json", "--",
+	const open = async (ctx: ExtensionContext, focus = false) => {
+		const r = await pi.exec(process.env.REX_BIN_DIR ? path.join(process.env.REX_BIN_DIR, "rex") : "rex", ["split", "-b", block!, "--split=right", "--ratio", String(ratioOf(process.stdout.columns || 160)), `--focus=${focus}`, "--label", "작업", "--json", "--",
 			path.join(SIDE, "side"), "--dir", ctx.cwd, "--owner", String(process.pid), "--block", block!, "--lock", lock]);
 		if (r.code !== 0) ctx.ui.notify(`작업판을 열지 못했습니다: ${(r.stderr || r.stdout).trim().split("\n")[0]}`, "error");
 	};
@@ -49,6 +63,11 @@ export default async function (pi: ExtensionAPI) {
 		const l = running();
 		if (l) process.kill(l.pid, l.showing ? "SIGUSR2" : "SIGTERM"); // 카드가 열려 있으면 목록으로, 목록이면 닫기
 		else await open(ctx);
+	};
+	const goRight = async (ctx: ExtensionContext) => {
+		const l = running();
+		if (!l) return open(ctx, true);
+		try { cards.call(l.session ?? cards.rexSessionOf(block), "session.focus_block", { block_id: l.showing ?? l.block }); } catch (e: any) { ctx.ui.notify(e.message, "error"); }
 	};
 	pi.registerCommand("side", { description: "오른쪽 작업판 열기·닫기", handler: async (_args, ctx) => toggle(ctx) });
 	pi.registerShortcut(KEY, { description: "오른쪽 작업판 열기·닫기", handler: async (ctx) => toggle(ctx) });
@@ -60,6 +79,14 @@ export default async function (pi: ExtensionAPI) {
 		chief = ctx.sessionManager.getSessionId();
 		clearInterval(timer);
 		if (ctx.mode !== "tui") return;
+		let tui: any;
+		// 줄을 그리지 않는 위젯이다. 초점이 어디 있는지 물을 tui 를 얻으려고 둔다.
+		ctx.ui.setWidget("work-side", (t: any) => { tui = t; return { render: () => [], invalidate() {} }; });
+		ctx.ui.onTerminalInput((data) => {
+			if (isKeyRelease(data) || !matchesKey(data, "right") || !atEmptyEditor(tui)) return;
+			void goRight(ctx);
+			return { consume: true };
+		});
 		const watch = new cards.Watch(chief);
 		timer = setInterval(() => {
 			let news: any[] = [];

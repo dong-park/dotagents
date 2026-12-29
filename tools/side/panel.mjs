@@ -12,7 +12,7 @@ export const took = (at, now = Date.now()) => { const m = Math.floor(Math.max(0,
 const plain = (s) => oneLine(String(s).split("\n").map((l) => l.replace(/^[#>\s*-]+/, "").replace(/\*\*|`/g, "")).find((l) => l.trim()) ?? "");
 
 export class Panel {
-  // io: { open(card), finish(card), create(text), url(u), quit() }
+  // io: { open(card), finish(card), create(text), leave(), url(u), quit() }
   constructor({ width = 54, height = 40, name = "", io = {}, draw = () => {} } = {}) {
     Object.assign(this, { width, height, name, io, draw, cards: [], fold: new Set(["done"]), pick: null, top: 0, hits: [], search: new Editor(), searching: false, making: null, sure: null, flash: null });
   }
@@ -54,7 +54,7 @@ export class Panel {
   foot() {
     const w = this.width;
     if (this.flash && this.flash.until > Date.now()) return wrapSpans([[this.flash.text, this.flash.style]], w - 2).slice(0, 4).map((l) => ` ${l}`);
-    const hint = this.making ? "Enter 맡기기 · Shift+Enter 줄바꿈 · Esc 그만" : this.searching ? "Enter 결과로 · Esc 지우기" : "Enter 열기 · n 맡기기 · x 끝내기 · / 찾기";
+    const hint = this.making ? "Enter 맡기기 · Shift+Enter 줄바꿈 · Esc 그만" : this.searching ? "Enter 결과로 · Esc 지우기" : "→ 열기 · ← 치프로 · n 맡기기 · x 끝내기 · / 찾기";
     return [paint(S.dim, fit(` ${hint}`, w))];
   }
   frame() {
@@ -102,6 +102,7 @@ export class Panel {
     if (n !== "x") this.sure = null;
     if (by) this.move(by);
     else if (n === "enter" || n === " " || n === "right") this.activate(this.pick);
+    else if (n === "left") this.io.leave?.();
     else if (n === "/") this.searching = true;
     else if (n === "n") this.making = new Editor();
     else if (n === "esc") this.search.set("");
