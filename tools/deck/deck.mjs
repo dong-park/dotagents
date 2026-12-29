@@ -7,10 +7,11 @@ import { fileURLToPath } from "node:url";
 import { KeyReader } from "../q/tui.mjs";
 import { Sessions, Tasks } from "./panels.mjs";
 import { Stage, rex } from "./stage.mjs";
-import { watchPanes, hosts, readCards, cardText, recentDirs, chiefBlock, CHIEF, run } from "./sources.mjs";
+import { watchPanes, hosts, readCards, cardText, recentDirs, seedProjects, liveChiefs, chiefId, chiefArgv, queuesOfDir, run } from "./sources.mjs";
 
-const self = fileURLToPath(import.meta.url), dir = process.env.DECK_HOME ?? path.join(os.homedir(), ".local/state/deck");
-const [mode = "sessions", owner] = process.argv.slice(2);
+const [mode = "sessions", owner, home] = process.argv.slice(2);
+// 딸린 칸은 Rex 서버의 환경에서 뜬다. 그래서 상태 폴더를 인자로 받는다.
+const self = fileURLToPath(import.meta.url), dir = home ?? process.env.DECK_HOME ?? path.join(os.homedir(), ".local/state/deck");
 const fail = (why, code = 2) => { console.error(`deck: ${why}`); process.exit(code); };
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
 if (/^(-h|--help|help)$/.test(mode)) { console.log("deck: 세션 목록, pi, 큐 작업을 Rex 창 하나에 놓는다. Rex 안에서 인자 없이 부른다."); process.exit(0); }
@@ -62,6 +63,11 @@ if (mode === "blank") {
   };
   poll("local", 5000);
   hosts().then((all) => all.slice(1).forEach((h) => poll(h, 30000)));
+  // 왼쪽 칸이 지금 연 프로젝트를 파일로 알린다.
+  let seen = null;
+  const look = () => { let t = null; try { t = fs.readFileSync(path.join(dir, "focus"), "utf8"); } catch {} if (t !== seen) { seen = t; const d = t?.trim(); panel.focus(d ? { dir: d, name: path.basename(d), queues: queuesOfDir(d) } : null); } };
+  look();
+  setInterval(look, 300);
   setInterval(() => panel.draw(), 30000);
 } else sessions();
 
@@ -79,8 +85,8 @@ async function sessions() {
     fail(`이미 떠 있다 (pid ${pid}).`, 1);
   }
   // 다른 블록과 같은 창이면 새 창에서 연다. 남의 배치를 좁히지 않는다.
-  const at = stage.places(), home = at.get(left);
-  if ([...at.values()].filter((w) => w === home).length > 1) {
+  const at = stage.places();
+  if ([...at.values()].filter((w) => w === at.get(left)).length > 1) {
     rex("run", "-s", stage.session, "--label", "deck", "--json", "--", process.execPath, self);
     process.exit(0);
   }
@@ -99,39 +105,46 @@ async function sessions() {
   process.on("uncaughtException", (e) => { fs.writeFileSync(path.join(dir, "crash.log"), `${new Date().toISOString()} ${e.stack}\n`); quit(1); });
 
   const attempt = (f) => { try { return f(); } catch (e) { panel.say(e.message, "\x1b[31m"); return null; } finally { panel.mid = stage.mid; panel.draw(); } };
-  const openChief = async (focus) => {
-    if (!panel.chief || !attempt(() => stage.bring(panel.chief))) {
-      panel.say("치프를 여는 중", "\x1b[2m");
-      const r = await chiefBlock();
-      if (closed) return;
-      panel.chief = r.block;
-      if (!r.block) return panel.say(`치프를 열지 못했다: ${r.error ?? "봇 폴더가 없다"}`, "\x1b[31m");
-      panel.flash = null;
-      attempt(() => stage.bring(r.block));
-    }
-    attempt(() => stage.show(panel.chief, focus));
+  const focusFile = path.join(dir, "focus");
+  const point = (d) => { fs.writeFileSync(focusFile, d ?? ""); if (panel.projects.includes(d) && d !== panel.last) { panel.last = d; panel.save(); } };
+  const reveal = (it, focus = true) => {
+    const shown = it.rex === stage.session && attempt(() => stage.show(it.block, focus)), key = it.pane ?? it.key;
+    if (shown === null) return;
+    if (shown) { point(it.dir); if (it.type === "pane" || it.pane) run("rexboard", ["seen", key]); }
+    else run("rexboard", ["jump", key]).then((r) => { if (!r.ok) panel.say(`그 창으로 가지 못했다: ${r.why}`, "\x1b[31m"); });
+  };
+  // 켜진 치프를 찾는다. 막 띄운 치프는 상태 파일이 생기기 전이라 started 로 기억한다.
+  const started = new Map();
+  const findChiefs = (now = stage.places()) => {
+    const live = liveChiefs();
+    for (const [d, b] of started) if (!now.has(b)) started.delete(d);
+    panel.chiefs = new Map(panel.projects.flatMap((d) => { const b = started.get(d) ?? live.get(chiefId(d)); return b ? [[d, b]] : []; }));
+  };
+  const openChief = (d, focus = true) => {
+    if (!fs.existsSync(d)) return panel.say(`폴더가 없다: ${d}`, "\x1b[31m");
+    attempt(() => findChiefs());
+    if (!panel.chiefs.has(d)) attempt(() => { const b = stage.launch(d, chiefArgv(d), `${path.basename(d)} 치프`); started.set(d, b); panel.chiefs.set(d, b); });
+    const it = panel.rows().find((r) => r.key === `chief:${d}`);
+    if (it?.block) reveal(it, focus);
   };
   const panel = new Sessions({
     store: path.join(dir, "state.json"), quit,
     dirs: () => [...new Set([process.cwd(), os.homedir(), ...recentDirs()])],
-    create: (cwd) => attempt(() => stage.show(stage.newPi(cwd))),
-    open: (it) => {
-      if (it.type === "chief") return openChief(true);
-      const shown = it.rex === stage.session && attempt(() => stage.show(it.block));
-      if (shown) run("rexboard", ["seen", it.key]);
-      else if (shown === false) run("rexboard", ["jump", it.key]).then((r) => { if (!r.ok) panel.say(`그 창으로 가지 못했다: ${r.why}`, "\x1b[31m"); });
-    },
+    seed: seedProjects,
+    create: (d) => { if (attempt(() => stage.show(stage.launch(d)))) point(d); },
+    open: (it) => (it.type === "chief" ? openChief(it.dir) : reveal(it)),
   });
   panel.rex = stage.session;
-  panel.hasChief = fs.existsSync(path.join(CHIEF, "bot.json"));
-  const argv = (m) => [process.execPath, self, m, String(process.pid)];
+  const argv = (m) => [process.execPath, self, m, String(process.pid), dir];
   attempt(() => stage.open(process.stdout.columns, argv));
   let fitting = null;
   restore = terminal(panel, () => { clearTimeout(fitting); fitting = setTimeout(() => { if (!closed) attempt(() => stage.fit()); }, 250); });
   stop = watchPanes((rows) => { panel.panes = rows; panel.trouble = ""; panel.draw(); }, (why) => { panel.trouble = why; panel.draw(); }, left);
   setInterval(() => {
     if (closed) return;
-    attempt(() => { const now = stage.sync(); if (panel.chief && !now.has(panel.chief)) panel.chief = null; });
+    attempt(() => { findChiefs(stage.sync()); });
   }, 2000);
-  if (panel.hasChief) openChief(false);
+  point(null);
+  if (panel.projects.includes(panel.last)) openChief(panel.last, false);
+  panel.pick = `chief:${panel.last ?? panel.projects[0]}`;
 }

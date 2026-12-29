@@ -51,20 +51,27 @@ class Panel {
 }
 
 export class Sessions extends Panel {
-  constructor({ store = null, dirs = () => [], open = () => {}, create = () => {}, quit = () => {}, ...o } = {}) {
+  constructor({ store = null, dirs = () => [], seed = () => [], open = () => {}, create = () => {}, quit = () => {}, ...o } = {}) {
     super(o);
-    Object.assign(this, { store, dirs, open, create, quit, panes: [], mid: null, chief: null, rex: null, picker: null, trouble: "" });
-    try { this.pins = new Set(JSON.parse(fs.readFileSync(store, "utf8")).pins); } catch { this.pins = new Set(); }
+    Object.assign(this, { store, dirs, open, create, quit, panes: [], mid: null, chiefs: new Map(), rex: null, picker: null, trouble: "" });
+    let s = {};
+    try { s = JSON.parse(fs.readFileSync(store, "utf8")); } catch {}
+    this.projects = s.projects ?? seed(); this.last = s.last ?? null;
   }
+  // 프로젝트 줄이 그 프로젝트의 치프다. 같은 프로젝트의 다른 pi 는 그 아래에 들여 쓴다.
   rows() {
-    const chief = this.panes.find((p) => p.block === this.chief);
-    const rows = this.hasChief ? [{ head: "고정됨" }, { state: "idle", at: 0, ...chief, key: "chief", type: "chief", title: "치프", block: this.chief }] : [];
-    const rest = this.panes.filter((p) => p !== chief), pinned = rest.filter((p) => this.pins.has(p.key)), free = rest.filter((p) => !this.pins.has(p.key));
-    if (pinned.length && !rows.length) rows.push({ head: "고정됨" });
-    rows.push(...pinned);
+    const chiefs = new Set(this.chiefs.values()), rest = this.panes.filter((p) => !chiefs.has(p.block));
+    const rows = this.projects.length ? [{ head: "프로젝트" }] : [], used = new Set();
+    for (const dir of this.projects) {
+      const name = path.basename(dir), block = this.chiefs.get(dir) ?? null, live = this.panes.find((p) => p.block === block);
+      rows.push({ state: "idle", at: 0, ...live, type: "chief", key: `chief:${dir}`, pane: live?.key, rex: live?.rex ?? this.rex, dir, block, title: name });
+      for (const p of rest) if (p.project === name && !used.has(p)) { used.add(p); rows.push({ ...p, dir, child: true }); }
+    }
+    const free = rest.filter((p) => !used.has(p));
     for (const name of [...new Set(free.map((p) => p.project))].sort((a, b) => a.localeCompare(b, "ko"))) rows.push({ head: name }, ...free.filter((p) => p.project === name));
     return rows;
   }
+  add(dir) { if (!this.projects.includes(dir)) this.projects.push(dir); this.pick = `chief:${dir}`; this.save(); }
   choices() {
     const t = this.input.text.trim(), full = path.resolve(t.replace(/^~(?=\/|$)/, HOME));
     const typed = /^[~/]/.test(t) && fs.statSync(full, { throwIfNoEntry: false })?.isDirectory() ? [full] : [];
@@ -77,10 +84,18 @@ export class Sessions extends Panel {
     else {
       const name = k.name.length === 1 ? qwertyOf(k.name) ?? k.name : k.name, it = this.picked;
       if (this.nav(name)) { /* 옮겼다 */ }
-      else if (name === "n" || name === "ctrl+n") { this.input.clear(); this.picker = { at: 0, dirs: this.dirs() }; }
+      else if (name === "a" || (name === "n" && !it?.dir)) { this.input.clear(); this.picker = { at: 0, dirs: this.dirs().filter((d) => !this.projects.includes(d)) }; }
+      else if (name === "n") this.create(it.dir);
       else if (name === "enter" || name === " ") { if (it) this.open(it); }
       else if (name === "q") return this.quit();
-      else if (name === "p" && it?.type === "pane") { if (!this.pins.delete(it.key)) this.pins.add(it.key); this.save(); }
+      else if (name === "x" && it?.type === "chief") {
+        this.move(1); if (this.pick === it.key) this.move(-1);
+        this.projects = this.projects.filter((d) => d !== it.dir); this.save();
+        this.say(`${it.title} 을 목록에서 뺐다. 치프 대화는 남는다. a 로 다시 넣는다`, S.dim);
+      } else if ((name === "J" || name === "K") && it?.type === "chief") {
+        const i = this.projects.indexOf(it.dir), j = i + (name === "J" ? 1 : -1);
+        if (this.projects[j]) { [this.projects[i], this.projects[j]] = [this.projects[j], this.projects[i]]; this.save(); }
+      }
     }
     this.draw();
   }
@@ -93,13 +108,13 @@ export class Sessions extends Panel {
     const list = this.choices();
     if (k.name === "esc") this.picker = null;
     else if (k.name === "up" || k.name === "down") this.picker.at = Math.max(0, Math.min(list.length - 1, this.picker.at + (k.name === "up" ? -1 : 1)));
-    else if (k.name === "enter") { const dir = list[this.picker.at]; if (dir) { this.picker = null; this.create(dir); } }
+    else if (k.name === "enter") { const dir = list[this.picker.at]; if (dir) { this.picker = null; this.add(dir); this.open(this.picked); } }
     else if (this.input.key(k)) this.picker.at = 0;
   }
   save() {
     if (!this.store) return;
     fs.mkdirSync(path.dirname(this.store), { recursive: true });
-    fs.writeFileSync(this.store, JSON.stringify({ pins: [...this.pins] }));
+    fs.writeFileSync(this.store, JSON.stringify({ projects: this.projects, last: this.last }, null, 1));
   }
   frame() {
     const w = this.width;
@@ -108,32 +123,35 @@ export class Sessions extends Panel {
       const list = this.choices(), foot = this.foot(["↑↓ 고르기 · Enter 열기", "Esc 닫기"]), room = this.height - 4 - foot.length, from = Math.max(0, this.picker.at - room + 1);
       this.cursor = { row: 2, col: Math.min(w - 1, 3 + cols(this.input.text)) };
       const body = list.slice(from, from + room).map((d, i) => { const t = tilde(d), s = cols(t) > w - 2 ? `…${[...t].slice(-(w - 3)).join("")}` : t; return i + from === this.picker.at ? bgRow(this.bg.pick, ` ${s}`, w) : ` ${s}`; });
-      return this.finish([paint(S.bold, " 새 대화를 열 폴더"), "", ` ${paint(S.cyan, "❯")} ${this.input.text}`, ""], body.length ? body : [paint(S.dim, " 맞는 폴더가 없다")], foot);
+      return this.finish([paint(S.bold, " 프로젝트로 넣을 폴더"), "", ` ${paint(S.cyan, "❯")} ${this.input.text}`, ""], body.length ? body : [paint(S.dim, " 맞는 폴더가 없다")], foot);
     }
     const rows = this.rows(), lines = [];
     rows.forEach((r, i) => {
       if (r.head) { if (i) lines.push({ row: -1, text: "" }); lines.push({ row: i, text: paint(S.dim, fit(` ${r.head}`, w)) }); return; }
-      const here = r.block && r.block === this.mid, away = r.type === "pane" && r.rex !== this.rex;
-      const tail = r.type === "chief" && !r.block ? "꺼짐" : `${away ? "↗ " : ""}${age(r.at)}`, name = pad(r.title, w - cols(tail) - 5);
-      const text = ` ${DOT[r.state]} ${here || r.state === "unread" || r.state === "ask" ? paint(S.bold, name) : name} ${paint(S.dim, tail)} `;
+      const here = r.block && r.block === this.mid, away = r.block && r.rex !== this.rex, lead = r.child ? "  " : "";
+      const tail = r.type === "chief" && !r.block ? "" : `${away ? "↗ " : ""}${age(r.at)}`, name = pad(r.title, w - cols(tail) - 5 - lead.length);
+      const text = ` ${lead}${r.type === "chief" && !r.block ? paint(S.dim, "·") : DOT[r.state]} ${here || r.type === "chief" || r.state === "unread" || r.state === "ask" ? paint(S.bold, name) : name} ${paint(S.dim, tail)} `;
       lines.push({ row: i, text: r.key === this.pick ? bgRow(this.bg.pick, text, w) : here ? bgRow(this.bg.soft, text, w) : text });
     });
-    const foot = [...(this.trouble ? [paint(S.red, fit(` 목록 오류: ${this.trouble}`, w))] : []), ...this.foot(["Enter 가운데에 열기 · n 새 대화", "p 고정 · q 끄기"])];
+    const foot = [...(this.trouble ? [paint(S.red, fit(` 목록 오류: ${this.trouble}`, w))] : []), ...this.foot(["Enter 열기 · n 새 대화", "a 프로젝트 넣기 · x 빼기", "J/K 순서 · q 끄기"])];
     const head = [paint(S.bold, " 세션"), ""];
-    return this.finish(head, rows.length ? this.list(rows, lines, this.height - head.length - foot.length, head.length) : [paint(S.dim, " 열린 pi 가 없다. n 으로 연다")], foot);
+    return this.finish(head, rows.length ? this.list(rows, lines, this.height - head.length - foot.length, head.length) : [paint(S.dim, " a 로 프로젝트를 넣는다")], foot);
   }
 }
 
 export class Tasks extends Panel {
-  constructor({ read = async () => "", ...o } = {}) { super(o); Object.assign(this, { read, cards: new Map(), trouble: new Map(), fold: new Set(["done"]), searching: false, detail: null }); }
+  constructor({ read = async () => "", ...o } = {}) { super(o); Object.assign(this, { read, cards: new Map(), trouble: new Map(), project: null, everything: false, fold: new Set(["done"]), searching: false, detail: null }); }
   rows() {
     const words = this.input.text.toLowerCase().split(/\s+/).filter(Boolean);
-    const all = [...this.cards.values()].flat().filter((c) => words.every((w) => `${c.title} ${c.ref} ${c.host}`.toLowerCase().includes(w)));
+    const only = this.everything ? null : this.project?.queues;
+    const all = [...this.cards.values()].flat().filter((c) => (!only || only.includes(c.queue)) && words.every((w) => `${c.title} ${c.ref} ${c.host}`.toLowerCase().includes(w)));
     return COLUMNS.flatMap(([id, name]) => {
       const list = all.filter((c) => c.column === id).sort((a, b) => b.at - a.at), open = words.length ? list.length > 0 : !this.fold.has(id), shown = id === "done" ? list.slice(0, DONE_MAX) : list;
       return [{ type: "column", key: `col:${id}`, id, name, count: list.length, open }, ...(open ? shown : []), ...(open && shown.length < list.length ? [{ head: `외 ${list.length - shown.length}장 · / 로 찾기` }] : [])];
     });
   }
+  // 왼쪽에서 다른 프로젝트를 열면 보던 카드를 닫는다.
+  focus(project) { if (project?.dir === this.project?.dir) return; this.project = project; this.everything = false; this.detail = null; this.top = 0; this.draw(); }
   async open(it) {
     if (it.type === "column") { if (!this.fold.delete(it.id)) this.fold.add(it.id); return; }
     const d = (this.detail = { card: it, text: "읽는 중", scroll: 0 });
@@ -151,6 +169,7 @@ export class Tasks extends Panel {
       const name = k.name.length === 1 ? qwertyOf(k.name) ?? k.name : k.name, it = this.picked;
       if (this.nav(name)) { /* 옮겼다 */ }
       else if (name === "/") this.searching = true;
+      else if (name === "a") this.everything = !this.everything;
       else if (name === "esc") this.input.clear();
       else if ((name === "enter" || name === " ") && it) this.open(it);
     }
@@ -194,7 +213,7 @@ export class Tasks extends Panel {
     });
     if (this.searching) this.cursor = { row: 1, col: Math.min(w - 1, 3 + cols(this.input.text)) };
     const box = this.searching || this.input.text ? `/ ${this.input.text}` : paint(S.dim, "/ 작업 검색");
-    const head = [paint(S.bold, " 작업"), bgRow(this.bg.soft, ` ${box}`, w), ""], foot = [...bad, ...this.foot([this.searching ? "Enter 결과로 · Esc 지우기" : "Enter 열기·접기 · / 검색"])];
+    const head = [`${paint(S.bold, " 작업")} ${paint(S.dim, fit(this.project && !this.everything ? this.project.name : "모든 프로젝트", w - 6))}`, bgRow(this.bg.soft, ` ${box}`, w), ""], foot = [...bad, ...this.foot([this.searching ? "Enter 결과로 · Esc 지우기" : `Enter 열기·접기 · / 검색${this.project ? ` · a ${this.everything ? "이 프로젝트만" : "모두"}` : ""}`])];
     const body = this.list(rows, lines, this.height - head.length - foot.length, head.length);
     this.hits[1] = "search";
     return this.finish(head, body, foot);

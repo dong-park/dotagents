@@ -7,7 +7,7 @@ import path from "node:path";
 import { Sessions, Tasks } from "./panels.mjs";
 import { Stage } from "./stage.mjs";
 import { markdown, cols, clean } from "./text.mjs";
-import { cardsOf, columnOf, paneOf, chiefBlock, run } from "./sources.mjs";
+import { cardsOf, columnOf, paneOf, chiefId, chiefArgv, queuesOfDir, liveChiefs, seedProjects, run } from "./sources.mjs";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "deck-test-"));
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
@@ -70,14 +70,13 @@ test("가운데 pi 가 끝나면 빈칸이 돌아오고 다음 것을 열 수 �
   assert.deepEqual([w.home, w.wb], [["L", "B", s.right], ["ed", s.blank]]);
 });
 
-test("자기 칸과 다른 Rex 세션의 블록은 데려오지 않는다. bring 이면 옮겨 온다", () => {
+test("자기 칸과 다른 Rex 세션의 블록은 데려오지 않는다. 새로 띄운 것은 데려온다", () => {
   const { s, w } = stageOf();
   for (const b of ["C", "L", s.right]) assert.equal(s.show(b), false);
   assert.deepEqual(w.home, ["L", s.blank, s.right]);
-  assert.equal(s.bring("C"), true); assert.equal(s.show("C"), true);
-  assert.equal(s.bring("없음"), false);
-  s.show(s.newPi("/x"));
-  assert.deepEqual(w.wc, ["C"]);
+  const b = s.launch("/x");
+  s.show(b);
+  assert.deepEqual(w.home, ["L", b, s.right]);
 });
 
 test("좁은 창에는 작업 칸을 만들지 않는다", () => { const { s, w } = stageOf({}, 100); assert.equal(s.right, null); assert.deepEqual(w.home, ["L", s.blank]); });
@@ -102,27 +101,55 @@ test("사용자가 닫은 작업 칸은 폭이 바뀌어도 되살리지 않는�
 
 const pane = (o) => ({ type: "pane", key: `local/${o.block}`, project: "가", title: o.block, state: "idle", at: 0, host: "local", rex: "main", ...o });
 
-test("세션 목록: 치프가 맨 위, 고정은 저장되고, Enter 가 연다", () => {
-  const opened = [], store = path.join(tmp, "s.json"), p = new Sessions({ store, open: (it) => opened.push(it.key) });
-  p.rex = "main"; p.hasChief = true; p.chief = "X";
-  p.panes = [pane({ block: "하나" }), pane({ block: "둘", project: "나", rex: "other" }), pane({ block: "X", title: "봇 제목", state: "working" })];
-  assert.match(screen(p), /고정됨\s+▶ 치프[\s\S]*가\s+○ 하나[\s\S]*나\s+○ 둘\s+↗/);
-  assert.doesNotMatch(screen(p), /봇 제목/);
-  press(p, "j", "enter", "G", "ㅔ");
-  assert.deepEqual(opened, ["chief"]);
-  assert.match(screen(p), /치프[\s\S]*둘[\s\S]*하나/);
-  assert.deepEqual([...new Sessions({ store }).pins], ["local/둘"]);
-  p.chief = null; p.panes = [];
-  assert.match(screen(p), /치프\s+꺼짐/);
+test("프로젝트 줄이 치프이고, 같은 프로젝트의 pi 는 그 아래, 나머지는 뒤에 온다", () => {
+  const opened = [], made = [], store = path.join(tmp, "s.json");
+  const p = new Sessions({ store, seed: () => ["/h/가", "/h/나"], open: (it) => opened.push(it.key), create: (d) => made.push(d) });
+  p.rex = "main"; p.chiefs.set("/h/가", "X");
+  p.panes = [pane({ block: "딸린것" }), pane({ block: "남", project: "다", rex: "other" }), pane({ block: "X", title: "치프가 하는 말", state: "working" })];
+  assert.match(screen(p), /프로젝트\s+▶ 가[\s\S]*  ○ 딸린것[\s\S]*· 나[\s\S]*다\s+○ 남\s+↗/);
+  assert.doesNotMatch(screen(p), /치프가 하는 말/);
+  press(p, "g", "enter", "j", "n", "j", "enter");
+  assert.deepEqual([opened, made], [["chief:/h/가", "chief:/h/나"], ["/h/가"]]);
+  press(p, "K");
+  assert.deepEqual(new Sessions({ store }).projects, ["/h/나", "/h/가"]);
+  press(p, "ㅌ");
+  assert.deepEqual(new Sessions({ store, seed: () => ["쓰지 않음"] }).projects, ["/h/가"]);
 });
 
-test("새 대화: 폴더를 걸러 고르고, Esc 는 아무것도 열지 않는다", () => {
-  const made = [], p = new Sessions({ dirs: () => ["/a/one", "/a/two"], create: (d) => made.push(d) });
-  press(p, "n"); type(p, "two"); press(p, "enter");
-  press(p, "n"); type(p, tmp); press(p, "enter");
-  press(p, "n"); type(p, "없는것"); assert.match(screen(p), /맞는 폴더가 없다/); press(p, "enter", "esc");
-  assert.deepEqual(made, ["/a/two", tmp]);
-  assert.equal(p.picker, null);
+test("프로젝트 넣기: 폴더를 걸러 고르면 치프를 연다. Esc 는 아무것도 하지 않는다", () => {
+  const opened = [], p = new Sessions({ dirs: () => ["/a/one", "/a/two"], open: (it) => opened.push(it.dir) });
+  press(p, "a"); type(p, "two"); press(p, "enter");
+  press(p, "a"); type(p, tmp); press(p, "enter");
+  press(p, "a"); type(p, "없는것"); assert.match(screen(p), /맞는 폴더가 없다/); press(p, "enter", "esc");
+  assert.deepEqual(opened, ["/a/two", tmp]);
+  assert.deepEqual(p.projects, ["/a/two", tmp]);
+});
+
+test("프로젝트의 큐는 폴더·원격·서브모듈 이름이고, 작업 칸은 그 큐만 보인다", () => {
+  const dir = path.join(tmp, "mono");
+  fs.mkdirSync(path.join(dir, ".git"), { recursive: true });
+  fs.writeFileSync(path.join(dir, ".git/config"), "[remote \"origin\"]\n\turl = git@github.com:o/root.git\n");
+  fs.writeFileSync(path.join(dir, ".gitmodules"), "[submodule \"api\"]\n\turl = https://github.com/o/my_api\n");
+  assert.deepEqual(queuesOfDir(dir), ["mono", "root", "my_api"]);
+  const p = new Tasks({ width: 46, height: 30 });
+  p.cards.set("local", cardsOf({ queues: [{ items: [{ queue: "my_api", id: "1", state: "inbox", title: "내 것" }, { queue: "x", id: "2", state: "inbox", title: "남의 것" }] }] }, "local"));
+  assert.match(screen(p), /남의 것/);
+  p.focus({ dir, name: "mono", queues: queuesOfDir(dir) });
+  assert.match(screen(p), /작업 mono[\s\S]*내 것/); assert.doesNotMatch(screen(p), /남의 것/);
+  press(p, "a"); assert.match(screen(p), /모든 프로젝트[\s\S]*남의 것/);
+});
+
+test("치프는 프로젝트마다 늘 같은 대화이고, 떠 있으면 그 블록을 찾는다", () => {
+  const argv = chiefArgv("/h/my-repo");
+  assert.deepEqual(argv.slice(0, 3), ["pi", "--session-id", "chief-my-repo"]);
+  assert.match(argv.at(-1), /--focus my-repo /);
+  assert.match(chiefId("/h/두다"), /^chief-[0-9a-f]+$/);
+  const st = path.join(tmp, "status"); fs.mkdirSync(st);
+  const put = (b, pid, id) => fs.writeFileSync(path.join(st, `block:${b}.json`), JSON.stringify({ pid, session: `/s/2026_${id}.jsonl` }));
+  put("a", process.pid, "chief-my-repo"); put("b", 99999999, "chief-dead"); put("c", process.pid, "01a2-uuid");
+  assert.deepEqual([...liveChiefs(st)], [["chief-my-repo", "block:a"]]);
+  const q = path.join(tmp, "q"); for (const d of ["q/mono", "q/ghost", "q/.run"]) fs.mkdirSync(path.join(tmp, d), { recursive: true });
+  assert.deepEqual(seedProjects(q, tmp), [path.join(tmp, "mono")]);
 });
 
 test("큐 상태가 네 칸으로 나뉜다", () => {
@@ -146,7 +173,7 @@ test("모든 줄이 어느 폭에서도 칸을 넘지 않는다", () => {
   const long = "아주 긴 한글 제목이 두 줄을 넘어가면 ✅ 잘려야 한다 ".repeat(4);
   for (const width of [12, 26, 46, 120]) {
     const s = new Sessions({ width, height: 12 }), t = new Tasks({ width, height: 12 });
-    s.hasChief = true; s.panes = Array.from({ length: 20 }, (_, i) => pane({ block: `b${i}`, title: long, project: long }));
+    s.projects = [`/h/${long}`]; s.panes = Array.from({ length: 20 }, (_, i) => pane({ block: `b${i}`, title: long, project: long }));
     t.cards.set("local", [{ type: "card", key: "a", ref: "r/1", host: "local", column: "review", title: long, at: Date.now() }]);
     t.trouble.set("far", long); s.trouble = long;
     for (const p of [s, t]) { const { rows } = p.frame(); assert.equal(rows.length, 12); for (const r of rows) assert.equal(cols(strip(r)), width); }
@@ -157,17 +184,6 @@ test("열린 창 제목에서 프로젝트와 할 일을 가른다", () => {
   const f = (title) => { const p = paneOf({ key: "h/b", block_id: "b", session_id: "s", host: "h", title, state: "blocked", updated_at: "2026-01-01T00:00:00Z" }); return [p.project, p.title, p.state]; };
   assert.deepEqual(f("▶ repo/main · 할 일 · 둘째"), ["repo", "할 일 · 둘째", "ask"]);
   assert.deepEqual(f("π - tmp"), ["tmp", "새 대화", "ask"]);
-});
-
-test("치프: 켜져 있으면 그 블록, 꺼져 있으면 하던 대화로 띄우고, 실패는 까닭을 준다", async () => {
-  const home = path.join(tmp, "chief"), calls = [];
-  assert.deepEqual(await chiefBlock(home), { block: null });
-  fs.mkdirSync(home); fs.writeFileSync(path.join(home, "bot.json"), "{}");
-  const exec = (live, ok = true) => async (cmd, a) => { calls.push([cmd, a[0]]); return a[0] === "ls" ? { ok: true, out: JSON.stringify({ terminals: live }) } : a[0] === "argv" ? { ok: true, out: JSON.stringify({ folder: "/f", env: { BOT_ID: "chief" }, shell_argv: ["pi"] }) } : { ok, why: "안 됨", out: '{"address":"m/new"}' }; };
-  assert.deepEqual(await chiefBlock(home, exec([{ state: "live", address: "far/z" }, { state: "live", address: "id" }])), { block: "block:id" });
-  assert.equal(calls.length, 1);
-  assert.deepEqual(await chiefBlock(home, exec([])), { block: "block:new" });
-  assert.deepEqual(await chiefBlock(home, exec([], false)), { block: null, error: "안 됨" });
 });
 
 test("명령을 부를 때 stdin 을 닫고, 없는 명령도 까닭으로 돌려준다", async () => {

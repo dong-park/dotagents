@@ -77,16 +77,7 @@ export class Stage {
     if (focus) this.api(this.session, "session.focus_block", { block_id: block });
     return true;
   }
-  // 다른 Rex 세션에 있는 블록의 창을 이 세션으로 옮긴다.
-  bring(block) {
-    if (this.places().has(block)) return true;
-    for (const s of this.run("ls", "--json").sessions) {
-      const w = placesOf(this.api(s.session_id, "session.view")).get(block);
-      if (w) { this.api(s.session_id, "session.transfer_window", { window_id: w, to_session_id: this.session, focus: false }); return true; }
-    }
-    return false;
-  }
-  newPi(cwd) { return this.run("run", "-s", this.session, "--focus=false", "--interactive", "-c", cwd, "--json", "--", "pi").block_ids[0]; }
+  launch(cwd, argv = ["pi"], label = "pi") { return this.run("run", "-s", this.session, "--focus=false", "--interactive", "--label", label, "-c", cwd, "--json", "--", ...argv).block_ids[0]; }
   close() {
     try { const at = this.places(); if (this.mid !== this.blank && at.has(this.mid) && at.has(this.blank)) this.swap(this.mid, this.blank); } catch {}
     for (const b of [this.blank, this.right]) if (b) try { spawnSync(REX, ["block", "close", "-s", this.session, b], { timeout: 5000, stdio: "ignore" }); } catch {}

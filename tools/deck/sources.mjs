@@ -48,7 +48,7 @@ export function columnOf(it) {
   return it.state === "inbox" ? "review" : "queued";
 }
 export function cardsOf(data, host) {
-  return data.queues.flatMap((q) => q.items.map((it) => ({ type: "card", key: `${host}/${it.queue}/${it.id}`, ref: `${it.queue}/${it.id}`, host, column: columnOf(it), title: oneLine(it.title), kind: it.kind, at: it.at ?? it.mtime ?? 0, file: it.file, summary: it.summary, note: it.note?.text ?? "", pr: it.pr })));
+  return data.queues.flatMap((q) => q.items.map((it) => ({ type: "card", key: `${host}/${it.queue}/${it.id}`, ref: `${it.queue}/${it.id}`, queue: it.queue, host, column: columnOf(it), title: oneLine(it.title), kind: it.kind, at: it.at ?? it.mtime ?? 0, file: it.file, summary: it.summary, note: it.note?.text ?? "", pr: it.pr })));
 }
 export async function hosts() {
   const r = await run("rex", ["hosts", "--json"]);
@@ -64,7 +64,7 @@ export async function cardText(card) {
   return `# ${card.title}\n\n${r.ok ? r.out : `카드를 읽지 못했다: ${r.why}`}`;
 }
 
-// 새 대화를 열 폴더 후보. 최근에 pi 를 쓴 폴더 순서다.
+// 프로젝트로 넣을 폴더 후보. 최근에 pi 를 쓴 폴더 순서다.
 export function recentDirs(root = path.join(os.homedir(), ".pi/agent/sessions"), max = 60) {
   let dirs = [];
   try { dirs = fs.readdirSync(root).map((d) => path.join(root, d)).map((d) => [d, fs.statSync(d).mtimeMs]).sort((a, b) => b[1] - a[1]).slice(0, max); } catch {}
@@ -82,17 +82,37 @@ export function recentDirs(root = path.join(os.homedir(), ".pi/agent/sessions"),
   return out;
 }
 
-export const CHIEF = path.join(process.env.BOT_ROOT ?? path.join(os.homedir(), "agents"), "chief");
-// 치프 봇의 블록. 켜져 있지 않으면 하던 대화를 이어 띄운다. 봇 폴더가 없는 기기에서는 null 이다.
-export async function chiefBlock(home = CHIEF, exec = run) {
-  if (!fs.existsSync(path.join(home, "bot.json"))) return { block: null };
-  const alive = await exec("term", ["ls", "--label", "bot=chief", "--json"]);
-  try {
-    const t = JSON.parse(alive.out).terminals.find((x) => x.state === "live" && !x.address.includes("/"));
-    if (t) return { block: `block:${t.address}` };
-    const plan = await exec("bot", ["argv", "chief", "--continue", "--json"]), a = JSON.parse(plan.out);
-    const made = await exec("term", ["run", "--no-parent", "--name", "bot-chief", "--cwd", a.folder, "--label", "bot=chief", ...Object.entries(a.env ?? {}).flatMap(([k, v]) => ["--env", `${k}=${v}`]), "--json", "--", ...a.shell_argv]);
-    if (!made.ok) return { block: null, error: made.why };
-    return { block: `block:${JSON.parse(made.out).address.split("/").at(-1)}` };
-  } catch (e) { return { block: null, error: alive.why || e.message }; }
+// ---------- 프로젝트와 치프 ----------
+// 프로젝트는 폴더 하나다. 치프는 그 폴더에서 늘 같은 대화(chief-<이름>)를 이어 가는 pi 다.
+const slug = (name) => name.normalize("NFC").replace(/[^A-Za-z0-9._-]+/g, (x) => Buffer.from(x).toString("hex"));
+export const chiefId = (dir) => `chief-${slug(path.basename(dir))}`;
+const repoName = (url) => url.trim().replace(/\/$/, "").replace(/\.git$/, "").split(/[/:]/).at(-1);
+// 이 프로젝트의 큐 이름들: 폴더 이름, 원격 리포 이름, 서브모듈 리포 이름.
+export function queuesOfDir(dir) {
+  const names = [path.basename(dir)], read = (f) => { try { return fs.readFileSync(path.join(dir, f), "utf8"); } catch { return ""; } };
+  for (const f of [".git/config", ".gitmodules"]) for (const m of read(f).matchAll(/^\s*url\s*=\s*(.+)$/gm)) names.push(repoName(m[1]));
+  return [...new Set(names)];
+}
+export function chiefArgv(dir) {
+  const name = path.basename(dir), queues = queuesOfDir(dir);
+  const rule = `너는 「${name}」 프로젝트의 치프다. 주인은 이 프로젝트 일을 이 대화에서 너와 이야기한다. 맡은 폴더는 ${dir} 이고 맡은 큐는 ${queues.join(", ")} 이다. `
+    + `첫 말을 받으면 chief 스킬을 읽고 그 스킬대로 한다. 보고판은 q brief --json --focus ${queues.join(",")} 로 만들고, 맡은 큐가 아닌 카드는 말하지 않는다.`;
+  return ["pi", "--session-id", chiefId(dir), "--name", `${name} 치프`, "--append-system-prompt", rule];
+}
+const STATUS = path.join(os.homedir(), ".local/state/dotagents/agent-status");
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
+// 떠 있는 치프의 블록. pi 확장 agent-status 가 블록마다 남긴 세션 파일 이름으로 찾는다.
+export function liveChiefs(dir = STATUS) {
+  const out = new Map();
+  let files = [];
+  try { files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")); } catch {}
+  for (const f of files) try {
+    const s = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")), id = path.basename(s.session ?? "").match(/_(chief-.+)\.jsonl$/)?.[1];
+    if (id && alive(s.pid)) out.set(id, f.slice(0, -5));
+  } catch {}
+  return out;
+}
+// 처음 켤 때의 프로젝트: 큐가 있고 홈에 같은 이름의 폴더가 있는 것.
+export function seedProjects(root = path.join(os.homedir(), ".queue"), home = os.homedir()) {
+  try { return fs.readdirSync(root).filter((n) => !n.startsWith(".")).map((n) => path.join(home, n)).filter((d) => fs.existsSync(path.join(d, ".git"))).sort(); } catch { return []; }
 }
