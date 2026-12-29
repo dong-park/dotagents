@@ -119,7 +119,7 @@ Capy는 개인 드라이브(`~/.capy/drive/user-*`)의 `AGENTS.md`와 `skills/`�
 |---|---|
 | `q` | 리포마다 스펙 큐를 두고 일꾼을 띄운다. `tools/q/install.sh`가 1분 타이머와 함께 건다 |
 | `q2`, `q2d` | 여러 기기의 큐를 한 화면에서 본다. `q2d`는 상주 데몬이다 |
-| `deck` | 세션·pi 대화·큐 작업을 세 칸 화면에서 본다. `tools/deck/install.sh`로 건다 |
+| `deck` | 세션 목록·진짜 pi·큐 작업을 Rex 창 하나에 놓는다. `tools/deck/install.sh`로 건다 |
 | `term` | 터미널 블록을 열고 읽는다. 뒤는 Rex다 |
 | `bot` | 봇 폴더를 만들고 고친다. 기본 자리는 `~/agents/<id>`다 |
 | `dotagents` | 설치·업데이트·새 버전 확인 |

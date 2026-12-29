@@ -8,17 +8,14 @@ import { oneLine } from "./text.mjs";
 // stdin 을 바로 닫는다. `q --on` 은 stdin 이 끝날 때까지 기다린다.
 export const run = (cmd, args, timeout = 20000) => new Promise((ok) => execFile(cmd, args, { timeout, maxBuffer: 64e6 }, (err, out, stderr) => ok({ ok: !err, out: String(out), why: oneLine(stderr || err?.message || "") })).stdin?.end());
 
-const STATUS = path.join(os.homedir(), ".local/state/dotagents/agent-status");
-export function sessionOfPane(row, dir = STATUS) {
-  if (row.host !== "local") return null;
-  try { return JSON.parse(fs.readFileSync(path.join(dir, `${row.block_id.replaceAll("/", "_")}.json`), "utf8")).session ?? null; } catch { return null; }
-}
+// 세션 줄 하나. 제목은 「<표시> <프로젝트>/<브랜치> · <할 일>」 꼴이다.
 export function paneOf(row) {
-  const title = oneLine(row.title).replace(/^[^\p{L}\p{N}~/.]+/u, "");
+  // 아직 말을 걸지 않은 pi 의 제목은 「π - <폴더>」다.
+  const title = oneLine(row.title).replace(/^π - (.+)$/, "$1 · 새 대화").replace(/^[^\p{L}\p{N}~/.]+/u, "");
   const cut = title.indexOf(" · ");
   const project = cut > 0 ? title.slice(0, cut) : row.harness ?? "기타";
   const state = { working: "working", blocked: "ask", error: "error" }[row.state] ?? (row.state === "done" && !row.seen ? "unread" : "idle");
-  return { type: "pane", key: row.key, project: project.replace(/\/[^/]*$/, "") || project, title: cut > 0 ? title.slice(cut + 3) : title || row.tab, state, at: Date.parse(row.updated_at) || 0, host: row.host, session: sessionOfPane(row) };
+  return { type: "pane", key: row.key, block: row.block_id, rex: row.session_id, project: project.replace(/\/[^/]*$/, "") || project, title: cut > 0 ? title.slice(cut + 3) : title || row.tab, state, at: Date.parse(row.updated_at) || 0, host: row.host };
 }
 // 보드가 바뀔 때마다 줄 전체를 한 번에 준다. 끊기면 3초 뒤 다시 잇는다.
 export function watchPanes(onRows, onError, own = process.env.REX_BLOCK) {
@@ -83,4 +80,19 @@ export function recentDirs(root = path.join(os.homedir(), ".pi/agent/sessions"),
     } catch {}
   }
   return out;
+}
+
+export const CHIEF = path.join(process.env.BOT_ROOT ?? path.join(os.homedir(), "agents"), "chief");
+// 치프 봇의 블록. 켜져 있지 않으면 하던 대화를 이어 띄운다. 봇 폴더가 없는 기기에서는 null 이다.
+export async function chiefBlock(home = CHIEF, exec = run) {
+  if (!fs.existsSync(path.join(home, "bot.json"))) return { block: null };
+  const alive = await exec("term", ["ls", "--label", "bot=chief", "--json"]);
+  try {
+    const t = JSON.parse(alive.out).terminals.find((x) => x.state === "live" && !x.address.includes("/"));
+    if (t) return { block: `block:${t.address}` };
+    const plan = await exec("bot", ["argv", "chief", "--continue", "--json"]), a = JSON.parse(plan.out);
+    const made = await exec("term", ["run", "--no-parent", "--name", "bot-chief", "--cwd", a.folder, "--label", "bot=chief", ...Object.entries(a.env ?? {}).flatMap(([k, v]) => ["--env", `${k}=${v}`]), "--json", "--", ...a.shell_argv]);
+    if (!made.ok) return { block: null, error: made.why };
+    return { block: `block:${JSON.parse(made.out).address.split("/").at(-1)}` };
+  } catch (e) { return { block: null, error: alive.why || e.message }; }
 }
