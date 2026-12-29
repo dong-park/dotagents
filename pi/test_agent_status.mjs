@@ -32,9 +32,9 @@ test("Rex 블록 안 pi: working→blocked→idle→error, 프로세스가 끝�
     emit("agent_start"); snap();
     emit("tool_execution_start", { toolName: "ask_user", toolCallId: "c1", args: { title: "배포할까?\\n둘째 줄", questions: [] } }); snap();
     emit("tool_execution_end", { toolName: "ask_user", toolCallId: "c1" }); snap();
-    emit("agent_end", { messages: [{ role: "assistant", stopReason: "stop" }] }); snap();
+    emit("agent_end", { messages: [{ role: "assistant", stopReason: "stop" }] }); emit("agent_settled", { aborted: false }); snap();
     emit("agent_start"); snap();
-    emit("agent_end", { messages: [{ role: "assistant", stopReason: "error", errorMessage: "429 rate limit\\n자세히" }] }); snap();
+    emit("agent_end", { messages: [{ role: "assistant", stopReason: "error", errorMessage: "429 rate limit\\n자세히" }] }); emit("agent_settled", { aborted: false }); snap();
   `;
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], { env: { ...process.env, HOME: home, REX_BLOCK: block }, encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
@@ -84,12 +84,14 @@ test("살아 있는 다른 pi 가 쓴 파일은 건드리지 않는다(블록 �
   const child = createAgentStatus({ block: "b2", dir, pid: process.pid + 100000, onExit: () => {} });
   child.agent_start({}, ctx);
   child.agent_end({ messages: [] });
+  child.agent_settled({});
   child.remove();
   const cur = JSON.parse(fs.readFileSync(parent.file, "utf8"));
   assert.deepEqual([cur.status, cur.pid], ["working", process.pid]);
   // 주인이 죽고 남은 파일은 새 pi 가 가져간다.
   fs.writeFileSync(parent.file, JSON.stringify({ status: "working", pid: 99999999 }));
   child.agent_end({ messages: [] });
+  child.agent_settled({});
   assert.equal(JSON.parse(fs.readFileSync(parent.file, "utf8")).pid, process.pid + 100000);
 });
 
@@ -109,4 +111,18 @@ test("질문 도구가 띄운 창은 pi 가 Rex 에 blocked 로 알리게 custom
     { overlay: true, blocked: { kind: "question", message: "어느 쪽?" } },
     { blocked: { kind: "permission", message: "x" } },
   ]);
+});
+
+test("다시 시도하는 동안은 working 이다. 완전히 멈춰야 idle·error 가 되고, Esc 로 멈추면 aborted 를 남긴다", async () => {
+  const { createAgentStatus } = await import(ext);
+  const s = createAgentStatus({ block: "b3", dir: tmpHome(), onExit: () => {} });
+  const read = () => { const { status, message, turn, aborted } = JSON.parse(fs.readFileSync(s.file, "utf8")); return [status, message, turn, aborted]; };
+  const fail = { messages: [{ role: "assistant", stopReason: "error", errorMessage: "529 overloaded" }] };
+  s.agent_start({}, ctx); s.agent_end(fail); assert.deepEqual(read(), ["working", null, 0, false]);
+  s.agent_start({}, ctx); s.agent_end({ messages: [{ role: "assistant", stopReason: "stop" }] }); s.agent_settled({ aborted: false });
+  assert.deepEqual(read(), ["idle", null, 1, false]);
+  s.agent_start({}, ctx); s.agent_end(fail); s.agent_settled({ aborted: false }); assert.deepEqual(read(), ["error", "529 overloaded", 2, false]);
+  s.agent_start({}, ctx); s.agent_end({ messages: [{ role: "assistant", stopReason: "aborted" }] }); s.agent_settled({ aborted: true });
+  assert.deepEqual(read(), ["idle", null, 3, true]);
+  s.agent_start({}, ctx); assert.deepEqual(read(), ["working", null, 3, false]);
 });
