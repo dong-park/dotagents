@@ -1,4 +1,4 @@
-// 작업판 화면. 키 처리와 그리기만 한다. 터미널은 side.mjs, 카드와 pi 는 cards.mjs 가 맡는다.
+// 데스크 화면. 키 처리와 그리기만 한다. 터미널은 side.mjs, 카드와 pi 는 cards.mjs 가 맡는다.
 import { qwertyOf } from "../q/tui.mjs";
 import { S, paint, pad, fit, cols, wrapSpans, Editor } from "./text.mjs";
 import { oneLine } from "./cards.mjs";
@@ -68,7 +68,7 @@ export class Panel {
       lines.push({ key: r.key, text: `${on ? paint(S.blue, "❯") : " "}${MARK[r.section]} ${paint(S.bold + (on ? S.blue : ""), r.name)} ${paint(S.dim, `${r.count || ""}${r.count && !r.open ? " ▸" : ""}`)}` });
     }
     if (!this.cards.length) lines.splice(0, lines.length, { text: paint(S.dim, " 맡긴 일이 없습니다") }, { text: "" }, ...wrapSpans([["왼쪽 pi 에게 나눠 맡기라고 하거나 n 으로 직접 맡깁니다", S.dim]], w - 2).map((l) => ({ text: ` ${l}` })));
-    const head = [` ${paint(S.bold, "작업")} ${paint(S.dim, fit(this.name, w - 8))}`, this.searching || this.search.text ? ` ${paint(S.blue, "/")} ${this.search.text}` : ""], input = [];
+    const head = [` ${paint(S.bold, "데스크")} ${paint(S.dim, fit(this.name, w - 10))}`, this.searching || this.search.text ? ` ${paint(S.blue, "/")} ${this.search.text}` : ""], input = [];
     if (this.searching) this.cursor = { row: 1, col: Math.min(w - 1, 3 + this.search.layout(1e4).col) };
     const foot = this.foot();
     let caret = null;

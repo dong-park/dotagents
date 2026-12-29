@@ -1,4 +1,4 @@
-// 카드 한 장은 pi 하나다. 카드 파일, pi 를 띄우고 닫는 일, 상태 읽기를 맡는다. 작업판과 pi 확장이 함께 쓴다.
+// 카드 한 장은 pi 하나다. 카드 파일, pi 를 띄우고 닫는 일, 상태 읽기를 맡는다. 데스크와 pi 확장이 함께 쓴다.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -48,7 +48,7 @@ export function list(project = null) {
 }
 
 // ---------- pi ----------
-const RULE = "너는 치프가 맡긴 작업 하나를 하는 pi 다. 주인은 이 대화를 오른쪽 작업판에서 열어 직접 말한다. "
+const RULE = "너는 치프가 맡긴 작업 하나를 하는 pi 다. 주인은 이 대화를 오른쪽 데스크에서 열어 직접 말한다. "
   + "리포 파일을 고치면 worktree 스킬로 네 워크트리를 만들어 거기서 한다. 커밋과 draft PR 까지 하고 머지와 배포는 하지 않는다. "
   + "마지막 답은 첫 줄에 결과를 한 문장으로 쓴다. 그 줄이 카드에 보인다. PR 이 있으면 주소를 적는다. 정해 줄 것이 있으면 ask_user 로 묻는다.";
 // 뒤에서 pi 를 띄운다. 창에서 바로 떼어 내 탭이 늘지 않게 한다.
@@ -58,7 +58,7 @@ export function launch(card, rexSession, text = null) {
   try { call(rexSession, "session.detach_block", { block_id: block }); } catch {}
   return save({ ...card, block, rex: rexSession, launched: Date.now(), prompted: Boolean(text), done: null, heard: text ?? card.heard });
 }
-// chief 는 맡긴 치프의 pi 세션 id 다. 작업판에서 직접 맡긴 카드에는 없다.
+// chief 는 맡긴 치프의 pi 세션 id 다. 데스크에서 직접 맡긴 카드에는 없다.
 export function start({ title, prompt, cwd, chief = null }, rexSession) {
   const dir = fs.realpathSync(cwd), name = oneLine(title).slice(0, 80);
   if (!name || !String(prompt).trim()) throw new Error("제목과 맡길 말이 있어야 한다");
@@ -163,7 +163,7 @@ export const headline = (v) => `${v.title} · ${WORD[v.state]}`;
 export const notice = (views) => `맡긴 카드의 소식이다.\n\n${views.map((v) => `## ${v.id} · ${headline(v)}\n${[v.state === "error" ? v.message : "", v.said.length > LONG ? `${v.said.slice(0, LONG)}\n(뒤는 card 의 read 로 본다)` : v.said].filter(Boolean).join("\n\n") || "(답 없음)"}`).join("\n\n")}`;
 
 // ---------- 오른쪽 자리 ----------
-// 작업판 칸 하나와 카드의 pi 칸이 치프 오른쪽 자리를 번갈아 쓴다. 안 보이는 쪽은 창에서 떼어 두고 계속 돌린다.
+// 데스크 칸 하나와 카드의 pi 칸이 치프 오른쪽 자리를 번갈아 쓴다. 안 보이는 쪽은 창에서 떼어 두고 계속 돌린다.
 export class Stage {
   constructor({ owner, self, session, api = call }) { Object.assign(this, { owner, self, session, api, showing: null }); }
   places() { return placesOf(this.api(this.session, "session.view")); }

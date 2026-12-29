@@ -1,4 +1,4 @@
-// side: pi 오른쪽 칸의 작업판. pi 확장 work-side.ts 가 띄운다. 구조와 키는 README.md 에 있다.
+// side: pi 오른쪽 칸의 데스크. pi 확장 work-side.ts 가 띄운다. 구조와 키는 README.md 에 있다.
 import fs from "node:fs";
 import { spawn } from "node:child_process";
 import { parseArgs } from "node:util";
@@ -57,7 +57,7 @@ for (const s of ["SIGTERM", "SIGHUP", "SIGINT"]) process.on(s, quit);
 // 카드의 pi 에서 단축키를 누르면 이 신호가 온다.
 process.on("SIGUSR2", () => back());
 
-out.write("\x1b[?1049h\x1b[2J\x1b[?2004h\x1b[?1000h\x1b[?1006h\x1b]2;작업\x07");
+out.write("\x1b[?1049h\x1b[2J\x1b[?2004h\x1b[?1000h\x1b[?1006h\x1b]2;데스크\x07");
 process.stdin.setRawMode(true).setEncoding("utf8");
 const keys = new KeyReader();
 process.stdin.on("data", (d) => {
