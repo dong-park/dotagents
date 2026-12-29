@@ -126,3 +126,44 @@ test("다시 시도하는 동안은 working 이다. 완전히 멈춰야 idle·er
   assert.deepEqual(read(), ["idle", null, 3, true]);
   s.agent_start({}, ctx); assert.deepEqual(read(), ["working", null, 3, false]);
 });
+
+test("뒤에서 도는 작업을 jobs 에 적는다. 다 끝나도 다음 턴이 열릴 틈만큼 남기고, 턴이 없으면 비운다", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { createAgentStatus, HOLD_MS } = await import(ext);
+  let clock = 0;
+  const s = createAgentStatus({ block: "b4", dir: tmpHome(), now: () => `t${++clock}`, onExit: () => {} });
+  const read = () => { const { status, jobs, at } = JSON.parse(fs.readFileSync(s.file, "utf8")); return [status, jobs, at]; };
+  const rest = () => { s.agent_end({ messages: [] }); s.agent_settled({ aborted: false }); };
+  const job = (command) => ({ id: "bg1", command });
+  s.session_start({}, ctx); s.agent_start({}, ctx);
+  const began = read()[2];
+  s.jobs([job("npm test"), job("npm run bench")]);
+  assert.deepEqual(read(), ["working", ["npm test", "npm run bench"], began], "작업이 바뀌어도 at 은 그 상태가 시작된 때다");
+  rest(); assert.deepEqual(read().slice(0, 2), ["idle", ["npm test", "npm run bench"]]);
+  s.jobs([job("npm test")]); assert.deepEqual(read().slice(0, 2), ["idle", ["npm test"]]);
+  // 끝난 작업이 다음 턴을 연다. 그 사이 빈 idle 이 보이지 않는다.
+  s.jobs([]); t.mock.timers.tick(HOLD_MS - 1); assert.deepEqual(read().slice(0, 2), ["idle", ["npm test"]]);
+  s.agent_start({}, ctx); assert.deepEqual(read().slice(0, 2), ["working", []]);
+  rest(); assert.deepEqual(read().slice(0, 2), ["idle", []]);
+  // 끈 작업은 턴을 열지 않는다. 갇히지 않는다.
+  s.agent_start({}, ctx); s.jobs([job("npm test")]); rest(); s.jobs([]); t.mock.timers.tick(HOLD_MS);
+  assert.deepEqual(read().slice(0, 2), ["idle", []]);
+  // 틈 사이에 새 작업이 뜨면 옛 타이머가 지우지 않는다.
+  s.jobs([job("a")]); s.jobs([]); s.jobs([job("b")]); t.mock.timers.tick(HOLD_MS * 2); assert.deepEqual(read()[1], ["b"]);
+  // 새 대화를 열면 pi-background 가 작업을 다 끈다.
+  s.session_start({}, ctx); assert.deepEqual(read()[1], []);
+});
+
+test("확장은 pi-background:jobs 를 듣는다", () => {
+  const home = tmpHome(), script = `
+    const { default: ext, statusDir } = await import(${JSON.stringify(ext)});
+    const bus = {}, handlers = {};
+    ext({ on: (n, f) => (handlers[n] = f), events: { on: (n, f) => (bus[n] = f) } });
+    bus["pi-background:jobs"]([{ id: "bg1", command: "npm test" }]);
+    handlers.session_start({}, {});
+    bus["pi-background:jobs"]([{ id: "bg1", command: "npm test" }]);
+    console.log((await import("node:fs")).readFileSync(statusDir() + "/b5.json", "utf8"));`;
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], { env: { ...process.env, HOME: home, REX_BLOCK: "b5" }, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout).jobs, ["npm test"]);
+});

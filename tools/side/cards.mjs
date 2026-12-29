@@ -67,12 +67,15 @@ export function start({ title, prompt, cwd, chief = null }, rexSession) {
 }
 export const statusOf = (card) => { const s = card.block ? readJson(path.join(STATUS, `${card.block.replaceAll("/", "_")}.json`)) : null; return s && alive(s.pid) ? s : null; };
 const BOOT_MS = 30000;
-// working 하는 중, ask 묻는 중, error, idle 답을 마침, off 꺼짐, done 끝냄
+// 턴은 끝났지만 뒤에서 도는 작업이 남았다. 작업이 끝나면 pi 가 이어서 답한다. 옛 pi 의 상태 파일에는 jobs 가 없다.
+const waiting = (s) => s?.status === "idle" && s.jobs?.length > 0;
+// working 하는 중(뒤에서 도는 작업을 기다리는 중도), ask 묻는 중, error, idle 답을 마침, off 꺼짐, done 끝냄
 export function stateOf(card, s = statusOf(card), now = Date.now()) {
   if (card.done) return "done";
   const booting = now - card.launched < BOOT_MS;
   if (!s) return booting ? "working" : "off";
   if (s.status === "blocked") return "ask";
+  if (waiting(s)) return "working";
   if (s.status === "idle" && !s.turn && card.prompted && booting) return "working";
   return s.status;
 }
@@ -148,7 +151,7 @@ export function talkOf(card, root) {
 // 화면과 치프가 보는 카드. 큰 기록을 매번 읽지 않게 끝난 카드는 기록을 읽지 않는다.
 export function viewOf(card) {
   const status = card.done ? null : statusOf(card), state = stateOf(card, status), talk = card.done ? { now: "", said: "", pr: card.pr ?? null } : talkOf(card);
-  return { ...card, state, at: card.done ?? (Date.parse(status?.at) || card.launched), message: status?.message ?? "", aborted: status?.aborted ?? false, ...talk };
+  return { ...card, state, at: card.done ?? (Date.parse(status?.at) || card.launched), message: status?.message ?? "", aborted: status?.aborted ?? false, ...talk, ...(waiting(status) && { now: `작업 ${status.jobs.length}개를 기다리는 중 · ${oneLine(status.jobs[0])}` }) };
 }
 
 // ---------- 치프에게 알리기 ----------
