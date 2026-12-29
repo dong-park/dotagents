@@ -1,0 +1,163 @@
+// 카드 한 장은 pi 하나다. 카드 파일, pi 를 띄우고 닫는 일, 상태 읽기를 맡는다. 작업판과 pi 확장이 함께 쓴다.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import crypto from "node:crypto";
+import { execFileSync, spawnSync } from "node:child_process";
+
+const HOME = os.homedir();
+export const DIR = process.env.SIDE_HOME ?? path.join(HOME, ".local/state/side");
+const CARDS = path.join(DIR, "cards"), STATUS = path.join(HOME, ".local/state/dotagents/agent-status"), SESSIONS = path.join(HOME, ".pi/agent/sessions");
+const REX = process.env.REX_BIN_DIR ? path.join(process.env.REX_BIN_DIR, "rex") : "rex";
+export const oneLine = (s) => String(s ?? "").replace(/[\x00-\x1f\x7f-\x9f]+/g, " ").replace(/\s+/g, " ").trim();
+export const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
+const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return null; } };
+export function writeJson(f, v) { fs.mkdirSync(path.dirname(f), { recursive: true }); const t = `${f}.${process.pid}.tmp`; fs.writeFileSync(t, JSON.stringify(v), { mode: 0o600 }); fs.renameSync(t, f); }
+
+// ---------- Rex ----------
+export function rex(...args) {
+  const r = spawnSync(REX, args, { encoding: "utf8", timeout: 15000, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64e6 });
+  if (r.error || r.status) throw new Error(oneLine(r.stderr || r.error?.message) || `rex ${args[0]} 실패`);
+  try { return JSON.parse(r.stdout); } catch { return {}; }
+}
+export const call = (session, method, params = {}) => rex("api", "call", "-s", session, method, JSON.stringify(params));
+export const placesOf = (view) => new Map((view.windows ?? []).flatMap((w) => (w.layers ?? []).flatMap((l) => (l.blocks ?? []).map((b) => [b.block_id, w.window_id]))));
+// 이 칸이 놓인 Rex 세션. 창에 놓이지 않은 칸은 찾지 못한다.
+export function rexSessionOf(block) {
+  for (const s of rex("ls", "--json").sessions ?? []) if (placesOf(call(s.session_id, "session.view")).has(block)) return s.session_id;
+  throw new Error("이 칸이 든 Rex 세션을 찾지 못했다");
+}
+
+// ---------- 프로젝트 ----------
+// 워크트리와 하위 폴더는 같은 프로젝트다. 리포 밖이면 폴더가 곧 프로젝트다.
+export function projectOf(dir) {
+  const git = (...a) => { try { return execFileSync("git", ["-C", dir, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
+  const common = git("rev-parse", "--path-format=absolute", "--git-common-dir");
+  if (!common) { const d = fs.realpathSync(dir); return { key: d, name: d === HOME ? "홈" : path.basename(d) }; }
+  return { key: common, name: path.basename(path.basename(common) === ".git" ? path.dirname(common) : common, ".git") };
+}
+
+// ---------- 카드 파일 ----------
+const fileOf = (id) => path.join(CARDS, `${id}.json`);
+export const load = (id) => (/^[\w-]+$/.test(id) ? readJson(fileOf(id)) : null);
+export function save(card) { writeJson(fileOf(card.id), card); return card; }
+export function list(project = null) {
+  let names = [];
+  try { names = fs.readdirSync(CARDS).filter((f) => f.endsWith(".json")); } catch {}
+  return names.map((f) => readJson(path.join(CARDS, f))).filter((c) => c?.id && (!project || c.project === project)).sort((a, b) => a.created - b.created);
+}
+
+// ---------- pi ----------
+const RULE = "너는 치프가 맡긴 작업 하나를 하는 pi 다. 주인은 이 대화를 오른쪽 작업판에서 열어 직접 말한다. "
+  + "리포 파일을 고치면 worktree 스킬로 네 워크트리를 만들어 거기서 한다. 커밋과 draft PR 까지 하고 머지와 배포는 하지 않는다. "
+  + "마지막 답은 첫 줄에 결과를 한 문장으로 쓴다. 그 줄이 카드에 보인다. PR 이 있으면 주소를 적는다. 정해 줄 것이 있으면 ask_user 로 묻는다.";
+// 뒤에서 pi 를 띄운다. 창에서 바로 떼어 내 탭이 늘지 않게 한다.
+export function launch(card, rexSession, text = null) {
+  const block = rex("run", "-s", rexSession, "--focus=false", "--interactive", "--label", card.title.slice(0, 60), "--env", `SIDE_CARD=${card.id}`, "-c", card.cwd, "--json", "--",
+    "pi", "--session-id", card.session, "--name", card.title, "--append-system-prompt", RULE, ...(text ? [text] : [])).block_ids[0];
+  try { call(rexSession, "session.detach_block", { block_id: block }); } catch {}
+  return save({ ...card, block, rex: rexSession, launched: Date.now(), prompted: Boolean(text), done: null });
+}
+export function start({ title, prompt, cwd }, rexSession) {
+  const dir = fs.realpathSync(cwd), name = oneLine(title).slice(0, 80);
+  if (!name || !String(prompt).trim()) throw new Error("제목과 맡길 말이 있어야 한다");
+  // 맡길 말이 - 나 @ 로 시작하면 pi 가 옵션이나 파일로 읽는다. 제목을 앞에 둔다.
+  return launch({ id: crypto.randomUUID().slice(0, 8), session: crypto.randomUUID(), title: name, prompt: String(prompt), cwd: dir, project: projectOf(dir).key, created: Date.now() }, rexSession, `[${name}]\n\n${prompt}`);
+}
+export const statusOf = (card) => { const s = card.block ? readJson(path.join(STATUS, `${card.block.replaceAll("/", "_")}.json`)) : null; return s && alive(s.pid) ? s : null; };
+const BOOT_MS = 30000;
+// working 하는 중, ask 묻는 중, error, idle 답을 마침, off 꺼짐, done 끝냄
+export function stateOf(card, s = statusOf(card), now = Date.now()) {
+  if (card.done) return "done";
+  const booting = card.prompted && now - card.launched < BOOT_MS;
+  if (!s) return booting ? "working" : "off";
+  if (s.status === "blocked") return "ask";
+  if (s.status === "idle" && !s.turn && booting) return "working";
+  return s.status;
+}
+export function finish(card) { if (statusOf(card)) try { rex("block", "close", "-s", card.rex, card.block); } catch {} return save({ ...card, done: Date.now() }); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 켜져 있으면 그 pi 의 입력칸에 넣고, 꺼져 있으면 이 말로 이어서 띄운다.
+export async function say(card, text, rexSession) {
+  if (!statusOf(card)) return launch(card, rexSession, `${text.startsWith("-") || text.startsWith("@") ? "\n" : ""}${text}`);
+  rex("send", "-s", card.rex, "-b", card.block, `\x1b[200~${text.replaceAll("\x1b", "")}\x1b[201~`);
+  await sleep(400);
+  rex("send-key", "-s", card.rex, "-b", card.block, "enter");
+  return save({ ...card, done: null });
+}
+
+// ---------- 대화 기록 ----------
+const files = new Map();
+export function sessionFile(id, root = SESSIONS) {
+  const hit = files.get(id);
+  if (hit && fs.existsSync(hit)) return hit;
+  try { for (const d of fs.readdirSync(root)) { let f; try { f = fs.readdirSync(path.join(root, d)).find((x) => x.endsWith(`_${id}.jsonl`)); } catch { continue; } if (f) { files.set(id, path.join(root, d, f)); return files.get(id); } } } catch {}
+  return null;
+}
+const short = (p) => String(p ?? "").replace(HOME, "~").split("/").slice(-2).join("/");
+export function stepOf(name, a = {}) {
+  if (name === "read") return `읽는 중 ${short(a.path)}`;
+  if (name === "edit" || name === "write") return `고치는 중 ${short(a.path)}`;
+  if (name === "bash" || name === "bg_run") {
+    const line = String(a.command ?? "").split("\n").map((l) => l.trim()).find((l) => l && !l.startsWith("#")) ?? "";
+    return `$ ${oneLine(line.replace(/^cd\s+("[^"]*"|\S+)\s*(&&|;)\s*/, ""))}`;
+  }
+  return oneLine(`${name} ${a.title ?? a.query ?? a.url ?? a.description ?? ""}`);
+}
+// 마지막으로 시킨 말 뒤에 한 일에서 뽑는다. now 지금 하는 일, said 마지막 답 전문, pr 마지막 PR 주소.
+export function digest(entries) {
+  const from = entries.findLastIndex((e) => e.type === "message" && e.message.role === "user"), open = new Map();
+  let said = "", step = "", pr = null;
+  entries.forEach((e, i) => {
+    const m = e.type === "message" ? e.message : null;
+    if (m?.role === "toolResult") open.delete(m.toolCallId);
+    if (m?.role !== "assistant") return;
+    for (const c of m.content) {
+      if (c.type === "text" && c.text.trim()) { pr = c.text.match(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g)?.at(-1) ?? pr; if (i > from) said = c.text.trim(); }
+      if (c.type === "toolCall" && i > from) { step = stepOf(c.name, c.arguments); open.set(c.id, step); }
+    }
+  });
+  return { now: [...open.values()].at(-1) ?? (step || "생각하는 중"), said, pr };
+}
+const seen = new Map();
+export function talkOf(card, root) {
+  const f = sessionFile(card.session, root);
+  if (!f) return { now: "여는 중", said: "", pr: null };
+  const size = fs.statSync(f).size, hit = seen.get(f);
+  if (hit?.size === size) return hit.data;
+  const data = digest(fs.readFileSync(f, "utf8").split("\n").flatMap((l) => { try { return l ? [JSON.parse(l)] : []; } catch { return []; } }));
+  seen.set(f, { size, data });
+  return data;
+}
+// 화면과 치프가 보는 카드. 큰 기록을 매번 읽지 않게 끝난 카드는 기록을 읽지 않는다.
+export function viewOf(card) {
+  const status = card.done ? null : statusOf(card), state = stateOf(card, status), talk = card.done ? { now: "", said: "", pr: card.pr ?? null } : talkOf(card);
+  return { ...card, state, at: card.done ?? (Date.parse(status?.at) || card.launched), message: status?.message ?? "", ...talk };
+}
+
+// ---------- 오른쪽 자리 ----------
+// 작업판 칸 하나와 카드의 pi 칸이 치프 오른쪽 자리를 번갈아 쓴다. 안 보이는 쪽은 창에서 떼어 두고 계속 돌린다.
+export class Stage {
+  constructor({ owner, self, session, api = call }) { Object.assign(this, { owner, self, session, api, showing: null }); }
+  places() { return placesOf(this.api(this.session, "session.view")); }
+  ratio(right, chief) { try { this.api(this.session, "session.resize_pane", { direction: "horizontal", before_block_id: this.owner, after_block_id: right, ratio: chief }); } catch {} }
+  put(block, anchor) { this.api(this.session, "session.move_block", { block_id: block, anchor_block_id: anchor, direction: "horizontal", side: "after", ratio: 0.5 }); }
+  hide(block) { try { this.api(this.session, "session.detach_block", { block_id: block }); } catch {} }
+  focus(block) { this.api(this.session, "session.focus_block", { block_id: block }); }
+  show(block, share) {
+    const at = this.places();
+    if (!at.has(this.self)) return;
+    this.put(block, this.self); this.hide(this.self); this.ratio(block, 1 - share); this.focus(block);
+    this.showing = block;
+  }
+  // 목록으로 돌아온다. pi 가 스스로 꺼졌으면 빈 자리에 놓는다.
+  back(share, focus = true) {
+    const block = this.showing, at = this.places();
+    this.showing = null;
+    if (!at.has(this.self)) this.put(this.self, block && at.get(block) === at.get(this.owner) ? block : this.owner);
+    if (block && at.has(block)) this.hide(block);
+    this.ratio(this.self, 1 - share);
+    if (focus) this.focus(this.self);
+  }
+  lost() { if (!this.showing) return false; const at = this.places(); return at.get(this.showing) !== at.get(this.owner); }
+}
