@@ -15,8 +15,9 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { getCellDimensions, Image, MouseRegion, Text } from "@earendil-works/pi-tui";
+import { deleteKittyImage, getCellDimensions, Image, MouseRegion, Text, TuiAltScreen } from "@earendil-works/pi-tui";
 import { fitSide, IMAGE_BOX, media, type Video, youtubeIds } from "./media.ts";
+import { patchEviction } from "./evict.ts";
 import { ACTIONS, actionsOn, type Button, type Entry, GAP, hit, isLatest, promptBefore, replyBefore } from "./actions.ts";
 import { cells, type Paint, plain, richAnswer } from "./render.ts";
 
@@ -192,6 +193,8 @@ function paintOf(theme: Theme | undefined): Paint {
 }
 
 export default function (pi: ExtensionAPI) {
+  patchEviction(TuiAltScreen.prototype, deleteKittyImage);
+
   // 테마를 바꾸면 ui.theme 이 새 객체가 될 수 있어 그릴 때마다 읽는다.
   let ui: { theme?: Theme } | undefined;
 
