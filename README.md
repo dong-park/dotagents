@@ -151,6 +151,7 @@ Capy는 개인 드라이브(`~/.capy/drive/user-*`)의 `AGENTS.md`와 `skills/`�
 | `task-title` | 터미널 탭 제목에 요청을 띄운다 |
 | `taxi-horse` | 일하는 동안 입력창 위에 택시 미터기 말이 달린다 |
 | `work-hint` | 일하는 동안 입력창 테두리에 띠가 돈다 |
+| `work-side` | `/side`나 `Ctrl+Shift+B`로 pi 오른쪽에 큐 작업판을 연다. 카드에 바로 답한다 |
 
 ## 요구 사항
 
