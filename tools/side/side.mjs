@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { KeyReader } from "../q/tui.mjs";
 import { S } from "./text.mjs";
 import { Panel } from "./panel.mjs";
-import { Stage, alive, finish, launch, list, load, projectOf, rexSessionOf, start, statusOf, viewOf, writeJson, oneLine } from "./cards.mjs";
+import { Stage, alive, finish, list, load, projectOf, ready, rexSessionOf, start, viewOf, writeJson, oneLine } from "./cards.mjs";
 
 const { values: o } = parseArgs({ options: { dir: { type: "string" }, owner: { type: "string" }, block: { type: "string" }, lock: { type: "string" } } });
 const self = process.env.REX_BLOCK;
@@ -24,13 +24,13 @@ const draw = () => { timer ??= setTimeout(() => {
   out.write(`${s}${cursor ? `\x1b[${cursor.row + 1};${cursor.col + 1}H\x1b[?25h` : ""}\x1b[?2026l`);
 }, 25); };
 const attempt = (f) => { try { return f(); } catch (e) { panel.say(oneLine(e.message), S.red, 8000); return null; } };
-const refresh = () => { panel.cards = list(project.key).map(viewOf); if (!panel.find(panel.pick) && panel.pick?.[0] !== "#") { panel.pick = null; panel.move(0); } draw(); };
+const refresh = () => { panel.set(list(project.key).map(viewOf)); draw(); };
 const back = (focus = true) => { attempt(() => stage.back(share, focus)); attempt(mark); refresh(); };
 const quit = () => {
   if (closed) return;
   closed = true;
   // 보이던 카드의 pi 는 끄지 않고 창에서만 뗀다.
-  if (stage.showing) try { stage.hide(stage.showing); } catch {}
+  try { stage.drop(); } catch {}
   out.write("\x1b[?1006l\x1b[?1000l\x1b[?2004l\x1b[?25h\x1b[?1049l");
   try { process.stdin.setRawMode(false); } catch {}
   fs.rmSync(o.lock, { force: true });
@@ -38,14 +38,10 @@ const quit = () => {
 };
 const panel = new Panel({ width: out.columns, height: out.rows, name: project.name, draw, io: {
   open: (v) => attempt(() => {
-    // 목록을 그린 뒤 바뀌었을 수 있다. 꺼진 카드는 같은 대화를 이어서 띄운다.
-    let c = load(v.id);
-    const on = statusOf(c), away = on && c.rex !== stage.session;
-    // Rex 는 다른 세션의 칸을 옮겨 오지 못한다. 쉬는 pi 면 닫고 여기서 같은 대화를 잇는다.
-    if (away && v.state !== "idle") throw new Error("다른 Rex 세션에서 도는 중입니다. x 로 닫은 뒤 끝남에서 열면 여기서 이어집니다");
-    if (away) c = finish(c);
-    if (away || (!on && v.state !== "working")) c = launch(c, stage.session);
-    stage.show(c.block, 0.5); mark();
+    // 더블클릭이나 잇단 Enter 의 둘째 입력이다.
+    if (stage.showing) return;
+    // 목록을 그린 뒤 바뀌었을 수 있어 파일을 다시 읽는다.
+    stage.show(ready(load(v.id), stage.session).block, 0.5); mark();
   }),
   finish: (v) => { attempt(() => finish({ ...load(v.id), pr: v.pr })); refresh(); panel.say(`끝냈습니다. 끝남에서 다시 열 수 있습니다`, S.green, 3000); },
   create: (text) => { attempt(() => start({ title: oneLine(text.split("\n")[0]).slice(0, 60), prompt: text, cwd: o.dir }, stage.session)); refresh(); },

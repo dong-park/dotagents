@@ -10,7 +10,7 @@ const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "side-test-"))
 process.env.SIDE_HOME = path.join(tmp, "home");
 const { Panel } = await import("./panel.mjs");
 const { cols } = await import("./text.mjs");
-const { Stage, digest, list, load, projectOf, save, sessionFile, stateOf, stepOf, Watch, News, notice, refuse } = await import("./cards.mjs");
+const { Stage, digest, list, load, projectOf, save, sessionFile, stateOf, stepOf, Watch, News, notice, refuse, ready } = await import("./cards.mjs");
 
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
 function make(cards, size = {}) {
@@ -31,6 +31,7 @@ test("상태: 묻는 중, 막 뜬 pi, 답을 마친 pi, 꺼진 pi, 끝낸 카드
   assert.equal(stateOf(c, { status: "idle", turn: 0 }, 2000), "working");
   assert.equal(stateOf(c, { status: "idle", turn: 1 }, 2000), "idle");
   assert.equal(stateOf({ ...c, prompted: false }, { status: "idle", turn: 0 }, 2000), "idle");
+  assert.equal(stateOf({ ...c, prompted: false }, null, 2000), "working");
   assert.equal(stateOf(c, null, late), "off");
   assert.equal(stateOf({ ...c, done: 5 }, { status: "working" }, late), "done");
 });
@@ -151,4 +152,47 @@ test("치프 소식: 대화에 들어간 것만 알린 것으로 적는다. Esc 
 test("say: 묻는 카드는 거절한다. 주인 대신 선택지를 고르지 않는다", () => {
   assert.throws(() => refuse({ status: "blocked" }), /데스크에서/);
   refuse({ status: "working" }); refuse({ status: "idle" }); refuse(null);
+});
+
+test("카드 열기: 꺼진 카드만 다시 띄운다. 켜지는 중이면 띄우지 않고, 다른 세션의 pi 는 쉴 때만 옮긴다", () => {
+  const did = [], io = { go: (c, rex) => (did.push("launch"), { ...c, rex, block: "new" }), end: (c) => (did.push("finish"), c) }, now = Date.now();
+  const run = (o, status) => { did.length = 0; const c = ready({ id: "1", rex: "here", block: "old", launched: 1, prompted: true, done: null, ...o }, "here", { status, ...io }); return [c.block, ...did]; };
+  assert.deepEqual(run({}, null), ["new", "launch"]);
+  assert.deepEqual(run({ launched: now, prompted: false }, null), ["old"]);
+  assert.deepEqual(run({ done: 5 }, null), ["new", "launch"]);
+  assert.deepEqual(run({ launched: now, done: now }, null), ["new", "launch"]);
+  assert.deepEqual(run({}, { status: "working" }), ["old"]);
+  assert.deepEqual(run({ rex: "there" }, { status: "idle", turn: 1 }), ["new", "finish", "launch"]);
+  assert.throws(() => run({ rex: "there" }, { status: "working" }), /다른 Rex 세션/);
+});
+
+test("휠로 내린 자리는 다시 읽어도 그대로다. 고른 카드가 없어졌을 때만 첫 카드를 고른다", () => {
+  const many = Array.from({ length: 20 }, (_, i) => ({ id: `${i + 1}`, title: `일 ${i + 1}`, state: "idle", at: 100 - i, created: i, said: "", now: "", message: "", pr: null, prompt: "" }));
+  const p = make([], { height: 20 });
+  p.set(many); p.frame(); assert.equal(p.pick, "1");
+  for (let i = 0; i < 5; i++) p.key({ name: "mouse", btn: 65 });
+  p.frame(); const top = p.top; assert.equal(top, 15);
+  p.set(many.map((c) => ({ ...c }))); p.frame(); assert.deepEqual([p.top, p.pick], [top, null]);
+  press(p, "x"); assert.deepEqual(p.did, []);
+  p.pick = "3"; p.set(many.filter((c) => c.id !== "3")); assert.equal(p.pick, "1");
+  p.pick = "#done"; p.set(many); assert.equal(p.pick, "#done");
+});
+
+test("다른 창으로 옮겨 간 카드는 떼지 않는다", () => {
+  let win = { a: ["chief", "one"], b: ["chief2", "side2"] };
+  const api = (_s, m, q) => {
+    if (m === "session.view") return { windows: Object.entries(win).map(([window_id, l]) => ({ window_id, layers: [{ blocks: l.map((block_id) => ({ block_id })) }] })) };
+    if (m === "session.detach_block" || m === "session.move_block") for (const k of Object.keys(win)) win[k] = win[k].filter((b) => b !== q.block_id);
+    if (m === "session.move_block") for (const l of Object.values(win)) if (l.includes(q.anchor_block_id)) l.splice(l.indexOf(q.anchor_block_id) + 1, 0, q.block_id);
+  };
+  const s = new Stage({ owner: "chief", self: "side", session: "x", api }); s.showing = "one";
+  win = { a: ["chief"], b: ["chief2", "one"] };
+  assert.equal(s.lost(), true); s.back(0.36, false); assert.deepEqual(win, { a: ["chief", "side"], b: ["chief2", "one"] });
+  s.showing = "one"; s.drop(); assert.deepEqual(win.b, ["chief2", "one"]);
+  win.a = ["chief", "one"]; win.b = ["chief2"]; s.drop(); assert.deepEqual(win.a, ["chief"]);
+});
+
+test("치프 알림: 주인이 Esc 로 멈춘 카드는 알리지 않는다", () => {
+  const v = { id: "esc", chief: "me", title: "일", state: "idle", last: "m1", asked: "", heard: "", aborted: true }, w = new Watch("me", { view: (c) => c, all: () => [v], dir: path.join(tmp, "esc") });
+  w.poll(); assert.deepEqual(w.poll(), []); assert.deepEqual(w.poll(), []);
 });

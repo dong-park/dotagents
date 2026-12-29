@@ -17,6 +17,12 @@ export class Panel {
     Object.assign(this, { width, height, name, io, draw, cards: [], fold: new Set(["done"]), pick: null, top: 0, hits: [], search: new Editor(), searching: false, making: null, sure: null, flash: null });
   }
   say(text, style = S.yellow, ms = 5000) { this.flash = { text, style, until: Date.now() + ms }; this.draw(); setTimeout(() => this.draw(), ms + 20).unref(); }
+  // 새로 읽은 카드. 휠로 비운 선택은 그대로 둔다. 다시 고르면 화면이 그 카드로 튄다.
+  set(cards) {
+    const first = !this.cards.length;
+    this.cards = cards;
+    if (this.pick ? this.pick[0] !== "#" && !this.find(this.pick) : first) { this.pick = null; this.move(0); }
+  }
   find(id) { return this.cards.find((c) => c.id === id) ?? null; }
   rows() {
     const words = this.search.text.toLowerCase().split(/\s+/).filter(Boolean), hit = this.cards.filter((c) => words.every((w) => `${c.title} ${c.prompt ?? ""}`.toLowerCase().includes(w)));

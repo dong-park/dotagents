@@ -70,19 +70,28 @@ const BOOT_MS = 30000;
 // working 하는 중, ask 묻는 중, error, idle 답을 마침, off 꺼짐, done 끝냄
 export function stateOf(card, s = statusOf(card), now = Date.now()) {
   if (card.done) return "done";
-  const booting = card.prompted && now - card.launched < BOOT_MS;
+  const booting = now - card.launched < BOOT_MS;
   if (!s) return booting ? "working" : "off";
   if (s.status === "blocked") return "ask";
-  if (s.status === "idle" && !s.turn && booting) return "working";
+  if (s.status === "idle" && !s.turn && card.prompted && booting) return "working";
   return s.status;
 }
-export function finish(card) { if (statusOf(card)) try { rex("block", "close", "-s", card.rex, card.block); } catch {} return save({ ...card, done: Date.now() }); }
+export function finish(card) { if (!["off", "done"].includes(stateOf(card))) try { rex("block", "close", "-s", card.rex, card.block); } catch {} return save({ ...card, done: Date.now() }); }
+// 보여 줄 수 있는 카드로 만든다. 꺼진 카드는 같은 대화를 이어서 띄운다. 켜지는 중이면 그대로 둔다. 한 대화에 pi 가 둘 붙으면 대화가 갈라진다.
+export function ready(card, session, { status = statusOf(card), go = launch, end = finish } = {}) {
+  const state = stateOf(card, status), away = status && card.rex !== session;
+  // Rex 는 다른 세션의 칸을 옮겨 오지 못한다. 쉬는 pi 면 닫고 여기서 같은 대화를 잇는다.
+  if (away && state !== "idle") throw new Error("다른 Rex 세션에서 도는 중입니다. x 로 닫은 뒤 끝남에서 열면 여기서 이어집니다");
+  if (away) return go(end(card), session);
+  return ["off", "done"].includes(state) ? go(card, session) : card;
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // 켜져 있으면 그 pi 의 입력칸에 넣고, 꺼져 있으면 이 말로 이어서 띄운다.
 // 질문 창이 떠 있으면 Enter 가 커서가 놓인 선택지를 확정한다. 답은 주인이 고른다.
 export function refuse(status) { if (status?.status === "blocked") throw new Error("이 카드는 주인에게 묻는 중이다. 답은 주인이 데스크에서 카드를 열어 고른다. 말을 전하지 않았다"); }
 export async function say(card, text, rexSession) {
   refuse(statusOf(card));
+  if (stateOf(card) === "working" && !statusOf(card)) throw new Error("이 카드의 pi 가 켜지는 중이다. 30초 뒤에 다시 말한다");
   if (!statusOf(card)) return launch(card, rexSession, `${text.startsWith("-") || text.startsWith("@") ? "\n" : ""}${text}`);
   rex("send", "-s", card.rex, "-b", card.block, `\x1b[200~${text.replaceAll("\x1b", "")}\x1b[201~`);
   await sleep(400);
@@ -139,11 +148,11 @@ export function talkOf(card, root) {
 // 화면과 치프가 보는 카드. 큰 기록을 매번 읽지 않게 끝난 카드는 기록을 읽지 않는다.
 export function viewOf(card) {
   const status = card.done ? null : statusOf(card), state = stateOf(card, status), talk = card.done ? { now: "", said: "", pr: card.pr ?? null } : talkOf(card);
-  return { ...card, state, at: card.done ?? (Date.parse(status?.at) || card.launched), message: status?.message ?? "", ...talk };
+  return { ...card, state, at: card.done ?? (Date.parse(status?.at) || card.launched), message: status?.message ?? "", aborted: status?.aborted ?? false, ...talk };
 }
 
 // ---------- 치프에게 알리기 ----------
-// 치프가 맡긴 카드가 답을 마치거나 멈추면 한 번 알린다. 묻는 카드는 주인이 답하고, 주인이 이어 말한 카드는 주인이 보고 있으므로 뺀다.
+// 치프가 맡긴 카드가 답을 마치거나 멈추면 한 번 알린다. 묻는 카드는 주인이 답하고, 주인이 이어 말했거나 Esc 로 멈춘 카드는 주인이 보고 있으므로 뺀다.
 // 알린 답은 파일에 적는다. 치프를 껐다 켜도 두 번 알리지 않고, 꺼진 사이에 끝난 카드는 켤 때 알린다.
 const squash = (s) => String(s ?? "").replace(/\s+/g, "");
 export class Watch {
@@ -157,7 +166,7 @@ export class Watch {
       // 두 번 이어서 같을 때만 믿는다. 다시 시도하는 오류나 닫히는 중인 pi 를 끝난 것으로 읽지 않는다.
       if (!key || key !== before || this.sent.get(card.id) === String(v.last) || readJson(file)?.last === String(v.last)) continue;
       this.sent.set(card.id, String(v.last));
-      if (!v.asked || squash(v.asked) === squash(v.heard)) out.push(v);
+      if (!v.aborted && (!v.asked || squash(v.asked) === squash(v.heard))) out.push(v);
       else this.told([v]);
     }
     return out;
@@ -197,12 +206,14 @@ export class Stage {
   }
   // 목록으로 돌아온다. pi 가 스스로 꺼졌으면 빈 자리에 놓는다.
   back(share, focus = true) {
-    const block = this.showing, at = this.places();
+    const block = this.showing, at = this.places(), here = at.get(block) === at.get(this.owner);
     this.showing = null;
-    if (!at.has(this.self)) this.put(this.self, block && at.get(block) === at.get(this.owner) ? block : this.owner);
-    if (block && at.has(block)) this.hide(block);
+    if (!at.has(this.self)) this.put(this.self, block && here ? block : this.owner);
+    // 다른 창의 데스크가 가져간 카드는 그 창에 둔다.
+    if (block && here) this.hide(block);
     this.ratio(this.self, 1 - share);
     if (focus) this.focus(this.self);
   }
+  drop() { if (this.showing && !this.lost()) this.hide(this.showing); }
   lost() { if (!this.showing) return false; const at = this.places(); return at.get(this.showing) !== at.get(this.owner); }
 }
