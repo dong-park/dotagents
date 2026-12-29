@@ -8,7 +8,7 @@ const REX = process.env.REX_BIN_DIR ? path.join(process.env.REX_BIN_DIR, "rex") 
 export function rex(...args) {
   const r = spawnSync(REX, args, { encoding: "utf8", timeout: 10000, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64e6 });
   if (r.error || r.status) throw new Error(oneLine(r.stderr || r.error?.message || `rex ${args[0]} 실패`));
-  return r.stdout.trim() ? JSON.parse(r.stdout) : {};
+  try { return JSON.parse(r.stdout); } catch { return {}; }
 }
 const call = (session, method, params = {}) => rex("api", "call", "-s", session, method, JSON.stringify(params));
 export const placesOf = (view) => new Map((view.windows ?? []).flatMap((w) => (w.layers ?? []).flatMap((l) => (l.blocks ?? []).map((b) => [b.block_id, w.window_id]))));
@@ -23,22 +23,41 @@ export class Stage {
   split(anchor, ratio, label, argv) {
     return this.run("split", "-s", this.session, "-b", anchor, "--split=right", "--ratio", String(ratio), "--focus=false", "--label", label, "--json", "--", ...argv).block_ids[0];
   }
-  // cols 는 지금 창 전체의 칸 수다. 좁으면 작업 칸을 만들지 않는다.
+  // 창 폭에 맞는 칸 수. 좁으면 작업 칸이 없다.
+  plan(cols) { return { left: cols >= 150 ? 32 : 26, right: cols >= 130 ? Math.min(46, Math.round(cols * 0.26)) : 0 }; }
   open(cols, argv) {
-    this.argv = argv;
-    const left = cols >= 150 ? 32 : 26, right = cols >= 130 ? Math.min(46, Math.round(cols * 0.26)) : 0;
-    this.leftShare = left / (cols - right);
-    if (right) this.right = this.split(this.left, Math.round((right / cols) * 100), "deck 작업", argv("tasks"));
-    this.blank = this.split(this.left, Math.round((1 - this.leftShare) * 100), "deck", argv("blank"));
-    this.mid = this.blank;
+    this.argv = argv; this.cols = cols; this.dismissed = false;
+    this.mid = this.blank = this.split(this.left, Math.round((1 - this.plan(cols).left / cols) * 100), "deck", argv("blank"));
+    this.addRight();
+  }
+  addRight() {
+    const { left, right } = this.plan(this.cols);
+    if (right) this.right = this.split(this.mid, Math.round((right / (this.cols - left)) * 100), "deck 작업", this.argv("tasks"));
+  }
+  // Rex 는 새 창을 80칸으로 띄운 뒤 화면에 맞춰 넓힌다. 폭이 바뀌면 칸을 다시 나눈다.
+  // 폭이 그대로면 손대지 않는다. 사용자가 끌어 옮긴 경계를 지킨다.
+  fit() {
+    this.sync();
+    const width = (b) => (b ? this.run("block", "call", "-s", this.session, "-b", b, "size").columns : 0);
+    const cols = width(this.left) + width(this.mid) + width(this.right);
+    if (Math.abs(cols - this.cols) < 4) return;
+    this.cols = cols;
+    const { left, right } = this.plan(cols), border = (x, y, ratio) => this.api(this.session, "session.resize_pane", { direction: "horizontal", before_block_id: x, after_block_id: y, ratio });
+    if (this.right && !right) { this.run("block", "close", "-s", this.session, this.right); this.right = null; }
+    border(this.left, this.mid, left / cols);
+    if (this.right) border(this.mid, this.right, 1 - right / (cols - left));
+    else if (!this.dismissed) this.addRight();
   }
   // 가운데 pi 가 끝나거나 옮겨져 자리가 비면 빈 블록을 다시 놓는다.
   sync(at = this.places()) {
     const home = at.get(this.left);
-    if (this.right && !at.has(this.right)) this.right = null;
+    if (this.right && at.get(this.right) !== home) { this.right = null; this.dismissed = true; }
     if (this.mid && at.get(this.mid) === home) return at;
-    if (!at.has(this.blank)) this.blank = this.split(this.left, Math.round((1 - this.leftShare) * 100), "deck", this.argv("blank"));
-    else if (at.get(this.blank) !== home) this.api(this.session, "session.move_block", { block_id: this.blank, anchor_block_id: this.left, direction: "horizontal", side: "after", ratio: this.leftShare });
+    const { left, right } = this.plan(this.cols);
+    if (!at.has(this.blank)) this.blank = this.split(this.left, 50, "deck", this.argv("blank"));
+    // 작업 칸 앞에 놓아야 「세션 | (가운데 | 작업)」 짜임이 그대로다.
+    this.api(this.session, "session.move_block", { block_id: this.blank, direction: "horizontal", ...(this.right
+      ? { anchor_block_id: this.right, side: "before", ratio: 1 - right / (this.cols - left) } : { anchor_block_id: this.left, side: "after", ratio: left / this.cols }) });
     this.mid = this.blank;
     return this.places();
   }

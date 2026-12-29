@@ -126,7 +126,8 @@ async function sessions() {
   panel.hasChief = fs.existsSync(path.join(CHIEF, "bot.json"));
   const argv = (m) => [process.execPath, self, m, String(process.pid)];
   attempt(() => stage.open(process.stdout.columns, argv));
-  restore = terminal(panel);
+  let fitting = null;
+  restore = terminal(panel, () => { clearTimeout(fitting); fitting = setTimeout(() => { if (!closed) attempt(() => stage.fit()); }, 250); });
   stop = watchPanes((rows) => { panel.panes = rows; panel.trouble = ""; panel.draw(); }, (why) => { panel.trouble = why; panel.draw(); }, left);
   setInterval(() => {
     if (closed) return;

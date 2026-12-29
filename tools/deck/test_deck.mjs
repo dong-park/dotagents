@@ -20,9 +20,10 @@ function fakeRex(sessions) {
   let n = 0;
   const find = (s, b) => Object.entries(sessions[s]).find(([, l]) => l.includes(b));
   const drop = (s, b) => { const [w, l] = find(s, b); l.splice(l.indexOf(b), 1); if (!l.length) delete sessions[s][w]; };
-  const focused = [];
-  return { sessions, focused, drop,
+  const focused = [], sizes = {}, borders = [];
+  return { sessions, focused, sizes, borders, drop,
     run(cmd, ...a) {
+      if (cmd === "block") { if (a[0] === "close") { drop("main", a.at(-1)); return {}; } return { columns: sizes[a[a.indexOf("-b") + 1]] ?? 0 }; }
       if (cmd === "ls") return { sessions: Object.keys(sessions).map((s) => ({ session_id: s })) };
       const s = a[a.indexOf("-s") + 1], b = `new${++n}`;
       if (cmd === "split") { const [, l] = find(s, a[a.indexOf("-b") + 1]); l.splice(l.indexOf(a[a.indexOf("-b") + 1]) + 1, 0, b); }
@@ -32,7 +33,8 @@ function fakeRex(sessions) {
     api(s, method, p = {}) {
       if (method === "session.view") return Object.keys(sessions[s]).length ? { windows: Object.entries(sessions[s]).map(([window_id, l]) => ({ window_id, layers: [{ blocks: l.map((block_id) => ({ block_id })) }] })) } : {};
       if (method === "session.swap_blocks") { const [, x] = find(s, p.block_id), [, y] = find(s, p.other_block_id), i = x.indexOf(p.block_id), j = y.indexOf(p.other_block_id); x[i] = p.other_block_id; y[j] = p.block_id; }
-      if (method === "session.move_block") { drop(s, p.block_id); const [, l] = find(s, p.anchor_block_id); l.splice(l.indexOf(p.anchor_block_id) + 1, 0, p.block_id); }
+      if (method === "session.move_block") { drop(s, p.block_id); const [, l] = find(s, p.anchor_block_id); l.splice(l.indexOf(p.anchor_block_id) + (p.side === "before" ? 0 : 1), 0, p.block_id); }
+      if (method === "session.resize_pane") borders.push([p.before_block_id, p.after_block_id, Math.round(p.ratio * 100)]);
       if (method === "session.focus_block") focused.push(p.block_id);
       if (method === "session.transfer_window") { sessions[p.to_session_id][p.window_id] = sessions[s][p.window_id]; delete sessions[s][p.window_id]; }
     } };
@@ -79,6 +81,24 @@ test("자기 칸과 다른 Rex 세션의 블록은 데려오지 않는다. bring
 });
 
 test("좁은 창에는 작업 칸을 만들지 않는다", () => { const { s, w } = stageOf({}, 100); assert.equal(s.right, null); assert.deepEqual(w.home, ["L", s.blank]); });
+
+test("80칸으로 뜬 창이 넓어지면 작업 칸이 생기고, 폭이 그대로면 경계를 건드리지 않는다", () => {
+  const { r, s, w } = stageOf({}, 80);
+  s.show("A");
+  Object.assign(r.sizes, { L: 74, A: 155 }); s.fit();
+  assert.deepEqual(w.home, ["L", "A", s.right]);
+  assert.deepEqual(r.borders, [["L", "A", 14]]);
+  Object.assign(r.sizes, { L: 60, A: 120, [s.right]: 48 }); s.fit();
+  assert.equal(r.borders.length, 1);
+  Object.assign(r.sizes, { L: 30, A: 50, [s.right]: 20 }); s.fit();
+  assert.deepEqual(w.home, ["L", "A"]);
+});
+
+test("사용자가 닫은 작업 칸은 폭이 바뀌어도 되살리지 않는다", () => {
+  const { r, s, w } = stageOf();
+  r.drop("main", s.right); Object.assign(r.sizes, { L: 60, [s.blank]: 200 }); s.fit();
+  assert.deepEqual(w.home, ["L", s.blank]);
+});
 
 const pane = (o) => ({ type: "pane", key: `local/${o.block}`, project: "가", title: o.block, state: "idle", at: 0, host: "local", rex: "main", ...o });
 
