@@ -10,7 +10,7 @@ const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "side-test-"))
 process.env.SIDE_HOME = path.join(tmp, "home");
 const { Panel } = await import("./panel.mjs");
 const { cols } = await import("./text.mjs");
-const { Stage, digest, list, load, projectOf, save, sessionFile, stateOf, stepOf, Watch, notice } = await import("./cards.mjs");
+const { Stage, digest, list, load, projectOf, save, sessionFile, stateOf, stepOf, Watch, News, notice, refuse } = await import("./cards.mjs");
 
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
 function make(cards, size = {}) {
@@ -128,6 +128,27 @@ test("치프 알림: 두 번 이어 보인 끝만 한 번, 묶어서. 묻는 카
   now = [v("a", { state: "off" }), v("b", { state: "working" })]; ids(); assert.deepEqual(ids(), []);
   now = [v("b", { state: "error", last: "m2", message: "끊김" })]; ids(); now = [v("b", { state: "working", last: "m2" })]; assert.deepEqual(ids(), []);
   now = [v("a"), v("b", { state: "error", last: "m2", message: "끊김" })];
+  w.told([{ id: "a", last: "m1" }, { id: "b", last: "m1" }]);
   const again = make(); again.poll(); const news = again.poll();
   assert.deepEqual(news.map((x) => x.id), ["b"]); assert.match(notice(news), /## b · b · 오류로 멈췄다\n끊김\n\n됐다/);
+});
+
+test("치프 소식: 대화에 들어간 것만 알린 것으로 적는다. Esc 로 사라지면 깨우지 않고 다시 남기고, 그냥 사라지면 다시 깨운다", () => {
+  const dir = path.join(tmp, "news"), card = (id) => ({ id, chief: "me", title: id, state: "idle", last: "m1", asked: "", heard: "", said: "됐다", message: "" });
+  const told = (id) => fs.existsSync(path.join(dir, `${id}.json`));
+  let now = [card("a")], talk = [], sent = [];
+  const make = () => new News(new Watch("me", { view: (c) => c, all: () => now, dir }), { send: (views, wake) => sent.push([views.map((v) => v.id).join(), wake]), has: (c) => talk.includes(`${c.id}:${c.last}`) });
+  const n = make(), busy = { idle: false, aborted: false };
+  n.tick(busy); n.tick(busy); assert.deepEqual(sent, [["a", true]]);
+  n.tick(busy); assert.equal(sent.length, 1); assert.ok(!told("a"));
+  n.tick({ idle: true, aborted: true }); assert.deepEqual(sent.at(-1), ["a", false]); assert.ok(!told("a"));
+  talk.push("a:m1"); n.tick({ idle: true, aborted: true }); assert.equal(sent.length, 2); assert.ok(told("a"));
+  now = [card("b")]; n.tick(busy); n.tick(busy); now = [card("b"), card("c")]; n.tick(busy); n.tick(busy); sent = [];
+  n.tick({ idle: true, aborted: false }); assert.deepEqual(sent, [["b,c", true]]);
+  const again = make(); again.tick(busy); again.tick(busy); assert.deepEqual(sent.at(-1), ["b,c", true]);
+});
+
+test("say: 묻는 카드는 거절한다. 주인 대신 선택지를 고르지 않는다", () => {
+  assert.throws(() => refuse({ status: "blocked" }), /데스크에서/);
+  refuse({ status: "working" }); refuse({ status: "idle" }); refuse(null);
 });

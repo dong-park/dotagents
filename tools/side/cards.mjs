@@ -79,10 +79,14 @@ export function stateOf(card, s = statusOf(card), now = Date.now()) {
 export function finish(card) { if (statusOf(card)) try { rex("block", "close", "-s", card.rex, card.block); } catch {} return save({ ...card, done: Date.now() }); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // 켜져 있으면 그 pi 의 입력칸에 넣고, 꺼져 있으면 이 말로 이어서 띄운다.
+// 질문 창이 떠 있으면 Enter 가 커서가 놓인 선택지를 확정한다. 답은 주인이 고른다.
+export function refuse(status) { if (status?.status === "blocked") throw new Error("이 카드는 주인에게 묻는 중이다. 답은 주인이 데스크에서 카드를 열어 고른다. 말을 전하지 않았다"); }
 export async function say(card, text, rexSession) {
+  refuse(statusOf(card));
   if (!statusOf(card)) return launch(card, rexSession, `${text.startsWith("-") || text.startsWith("@") ? "\n" : ""}${text}`);
   rex("send", "-s", card.rex, "-b", card.block, `\x1b[200~${text.replaceAll("\x1b", "")}\x1b[201~`);
   await sleep(400);
+  refuse(statusOf(card));
   rex("send-key", "-s", card.rex, "-b", card.block, "enter");
   return save({ ...card, done: null, heard: text });
 }
@@ -143,7 +147,7 @@ export function viewOf(card) {
 // 알린 답은 파일에 적는다. 치프를 껐다 켜도 두 번 알리지 않고, 꺼진 사이에 끝난 카드는 켤 때 알린다.
 const squash = (s) => String(s ?? "").replace(/\s+/g, "");
 export class Watch {
-  constructor(chief, { view = viewOf, all = list, dir = path.join(DIR, "told") } = {}) { Object.assign(this, { chief, view, all, dir, seen: new Map() }); }
+  constructor(chief, { view = viewOf, all = list, dir = path.join(DIR, "told") } = {}) { Object.assign(this, { chief, view, all, dir, seen: new Map(), sent: new Map() }); }
   poll() {
     const out = [];
     for (const card of this.all()) {
@@ -151,11 +155,25 @@ export class Watch {
       const v = this.view(card), key = ["idle", "error", "off"].includes(v.state) ? `${v.state}:${v.last}` : null, before = this.seen.get(card.id), file = path.join(this.dir, `${card.id}.json`);
       this.seen.set(card.id, key);
       // 두 번 이어서 같을 때만 믿는다. 다시 시도하는 오류나 닫히는 중인 pi 를 끝난 것으로 읽지 않는다.
-      if (!key || key !== before || readJson(file)?.last === String(v.last)) continue;
-      writeJson(file, { last: String(v.last) });
+      if (!key || key !== before || this.sent.get(card.id) === String(v.last) || readJson(file)?.last === String(v.last)) continue;
+      this.sent.set(card.id, String(v.last));
       if (!v.asked || squash(v.asked) === squash(v.heard)) out.push(v);
+      else this.told([v]);
     }
     return out;
+  }
+  told(views) { for (const v of views) writeJson(path.join(this.dir, `${v.id}.json`), { last: String(v.last) }); }
+}
+// 보낸 소식이 치프 대화에 들어갔는지 끝까지 본다. 치프가 일하는 중에 보낸 소식은 대기열에 있다가 Esc 나 대기열 비우기로 사라질 수 있다.
+export class News {
+  constructor(watch, { send, has }) { Object.assign(this, { watch, send, has, flying: [] }); }
+  settle() { const [got, left] = [true, false].map((x) => this.flying.filter((v) => this.has(v) === x)); this.watch.told(got); this.flying = left; }
+  tick({ idle, aborted }) {
+    this.settle();
+    // 주인이 Esc 로 멈춘 치프는 다시 깨우지 않는다. 대화에만 남긴다.
+    if (idle && this.flying.length) this.send(this.flying, !aborted);
+    const news = this.watch.poll();
+    if (news.length) { this.flying.push(...news); this.send(news, true); }
   }
 }
 const LONG = 6000, WORD = { idle: "답을 마쳤다", error: "오류로 멈췄다", off: "pi 가 꺼졌다" };

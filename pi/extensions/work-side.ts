@@ -74,7 +74,7 @@ export default async function (pi: ExtensionAPI) {
 	if (!block) return;
 
 	// 카드가 끝나면 치프를 깨운다. 치프가 일하는 중이면 다음 걸음 앞에 끼워 넣는다.
-	let chief = "", timer: any = null;
+	let chief = "", timer: any = null, news: any = null, aborted = false;
 	pi.on("session_start", (_e, ctx) => {
 		chief = ctx.sessionManager.getSessionId();
 		clearInterval(timer);
@@ -87,15 +87,16 @@ export default async function (pi: ExtensionAPI) {
 			void goRight(ctx);
 			return { consume: true };
 		});
-		const watch = new cards.Watch(chief);
-		timer = setInterval(() => {
-			let news: any[] = [];
-			try { news = watch.poll(); } catch {}
-			if (news.length) pi.sendMessage({ customType: "card-news", content: cards.notice(news), display: true, details: { lines: news.map(cards.headline) } }, { triggerTurn: true, deliverAs: "steer" });
-		}, 1500);
+		news = new cards.News(new cards.Watch(chief), {
+			send: (views: any[], wake: boolean) => pi.sendMessage({ customType: "card-news", content: cards.notice(views), display: true, details: { lines: views.map(cards.headline), cards: views.map((v) => ({ id: v.id, last: String(v.last) })) } }, wake ? { triggerTurn: true, deliverAs: "steer" } : { triggerTurn: false }),
+			has: (v: any) => ctx.sessionManager.getEntries().some((e: any) => e.type === "custom_message" && e.customType === "card-news" && e.details?.cards?.some((c: any) => c.id === v.id && c.last === String(v.last))),
+		});
+		timer = setInterval(() => { try { news.tick({ idle: ctx.isIdle(), aborted }); } catch {} }, 1500);
 		timer.unref();
 	});
-	pi.on("session_shutdown", () => clearInterval(timer));
+	pi.on("agent_start", () => { aborted = false; });
+	pi.on("agent_settled", (e: any) => { aborted = Boolean(e.aborted); });
+	pi.on("session_shutdown", () => { clearInterval(timer); try { news?.settle(); } catch {} });
 	pi.registerMessageRenderer("card-news", (message: any, { expanded }: any, theme: any) => new Text(expanded ? String(message.content) : (message.details?.lines ?? []).map((l: string) => theme.fg("dim", `카드 · ${l}`)).join("\n"), 1, 0));
 
 	pi.registerTool({
