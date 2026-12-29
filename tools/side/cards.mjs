@@ -56,13 +56,14 @@ export function launch(card, rexSession, text = null) {
   const block = rex("run", "-s", rexSession, "--focus=false", "--interactive", "--label", card.title.slice(0, 60), "--env", `SIDE_CARD=${card.id}`, "-c", card.cwd, "--json", "--",
     "pi", "--session-id", card.session, "--name", card.title, "--append-system-prompt", RULE, ...(text ? [text] : [])).block_ids[0];
   try { call(rexSession, "session.detach_block", { block_id: block }); } catch {}
-  return save({ ...card, block, rex: rexSession, launched: Date.now(), prompted: Boolean(text), done: null });
+  return save({ ...card, block, rex: rexSession, launched: Date.now(), prompted: Boolean(text), done: null, heard: text ?? card.heard });
 }
-export function start({ title, prompt, cwd }, rexSession) {
+// chief 는 맡긴 치프의 pi 세션 id 다. 작업판에서 직접 맡긴 카드에는 없다.
+export function start({ title, prompt, cwd, chief = null }, rexSession) {
   const dir = fs.realpathSync(cwd), name = oneLine(title).slice(0, 80);
   if (!name || !String(prompt).trim()) throw new Error("제목과 맡길 말이 있어야 한다");
   // 맡길 말이 - 나 @ 로 시작하면 pi 가 옵션이나 파일로 읽는다. 제목을 앞에 둔다.
-  return launch({ id: crypto.randomUUID().slice(0, 8), session: crypto.randomUUID(), title: name, prompt: String(prompt), cwd: dir, project: projectOf(dir).key, created: Date.now() }, rexSession, `[${name}]\n\n${prompt}`);
+  return launch({ id: crypto.randomUUID().slice(0, 8), session: crypto.randomUUID(), title: name, prompt: String(prompt), cwd: dir, project: projectOf(dir).key, chief, created: Date.now() }, rexSession, `[${name}]\n\n${prompt}`);
 }
 export const statusOf = (card) => { const s = card.block ? readJson(path.join(STATUS, `${card.block.replaceAll("/", "_")}.json`)) : null; return s && alive(s.pid) ? s : null; };
 const BOOT_MS = 30000;
@@ -83,7 +84,7 @@ export async function say(card, text, rexSession) {
   rex("send", "-s", card.rex, "-b", card.block, `\x1b[200~${text.replaceAll("\x1b", "")}\x1b[201~`);
   await sleep(400);
   rex("send-key", "-s", card.rex, "-b", card.block, "enter");
-  return save({ ...card, done: null });
+  return save({ ...card, done: null, heard: text });
 }
 
 // ---------- 대화 기록 ----------
@@ -104,25 +105,27 @@ export function stepOf(name, a = {}) {
   }
   return oneLine(`${name} ${a.title ?? a.query ?? a.url ?? a.description ?? ""}`);
 }
-// 마지막으로 시킨 말 뒤에 한 일에서 뽑는다. now 지금 하는 일, said 마지막 답 전문, pr 마지막 PR 주소.
+// 마지막으로 시킨 말 뒤에 한 일에서 뽑는다. now 지금 하는 일, said 마지막 답 전문, pr 마지막 PR 주소, asked 마지막으로 시킨 말, last 마지막 답의 id.
+const textOf = (m) => (typeof m.content === "string" ? m.content : m.content.filter((c) => c.type === "text").map((c) => c.text).join("\n"));
 export function digest(entries) {
   const from = entries.findLastIndex((e) => e.type === "message" && e.message.role === "user"), open = new Map();
-  let said = "", step = "", pr = null;
+  let said = "", step = "", pr = null, last = null;
   entries.forEach((e, i) => {
     const m = e.type === "message" ? e.message : null;
     if (m?.role === "toolResult") open.delete(m.toolCallId);
     if (m?.role !== "assistant") return;
+    last = e.id ?? null;
     for (const c of m.content) {
       if (c.type === "text" && c.text.trim()) { pr = c.text.match(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g)?.at(-1) ?? pr; if (i > from) said = c.text.trim(); }
       if (c.type === "toolCall" && i > from) { step = stepOf(c.name, c.arguments); open.set(c.id, step); }
     }
   });
-  return { now: [...open.values()].at(-1) ?? (step || "생각하는 중"), said, pr };
+  return { now: [...open.values()].at(-1) ?? (step || "생각하는 중"), said, pr, asked: from < 0 ? "" : textOf(entries[from].message), last };
 }
 const seen = new Map();
 export function talkOf(card, root) {
   const f = sessionFile(card.session, root);
-  if (!f) return { now: "여는 중", said: "", pr: null };
+  if (!f) return { now: "여는 중", said: "", pr: null, asked: "", last: null };
   const size = fs.statSync(f).size, hit = seen.get(f);
   if (hit?.size === size) return hit.data;
   const data = digest(fs.readFileSync(f, "utf8").split("\n").flatMap((l) => { try { return l ? [JSON.parse(l)] : []; } catch { return []; } }));
@@ -134,6 +137,30 @@ export function viewOf(card) {
   const status = card.done ? null : statusOf(card), state = stateOf(card, status), talk = card.done ? { now: "", said: "", pr: card.pr ?? null } : talkOf(card);
   return { ...card, state, at: card.done ?? (Date.parse(status?.at) || card.launched), message: status?.message ?? "", ...talk };
 }
+
+// ---------- 치프에게 알리기 ----------
+// 치프가 맡긴 카드가 답을 마치거나 멈추면 한 번 알린다. 묻는 카드는 주인이 답하고, 주인이 이어 말한 카드는 주인이 보고 있으므로 뺀다.
+// 알린 답은 파일에 적는다. 치프를 껐다 켜도 두 번 알리지 않고, 꺼진 사이에 끝난 카드는 켤 때 알린다.
+const squash = (s) => String(s ?? "").replace(/\s+/g, "");
+export class Watch {
+  constructor(chief, { view = viewOf, all = list, dir = path.join(DIR, "told") } = {}) { Object.assign(this, { chief, view, all, dir, seen: new Map() }); }
+  poll() {
+    const out = [];
+    for (const card of this.all()) {
+      if (card.chief !== this.chief || card.done) continue;
+      const v = this.view(card), key = ["idle", "error", "off"].includes(v.state) ? `${v.state}:${v.last}` : null, before = this.seen.get(card.id), file = path.join(this.dir, `${card.id}.json`);
+      this.seen.set(card.id, key);
+      // 두 번 이어서 같을 때만 믿는다. 다시 시도하는 오류나 닫히는 중인 pi 를 끝난 것으로 읽지 않는다.
+      if (!key || key !== before || readJson(file)?.last === String(v.last)) continue;
+      writeJson(file, { last: String(v.last) });
+      if (!v.asked || squash(v.asked) === squash(v.heard)) out.push(v);
+    }
+    return out;
+  }
+}
+const LONG = 6000, WORD = { idle: "답을 마쳤다", error: "오류로 멈췄다", off: "pi 가 꺼졌다" };
+export const headline = (v) => `${v.title} · ${WORD[v.state]}`;
+export const notice = (views) => `맡긴 카드의 소식이다.\n\n${views.map((v) => `## ${v.id} · ${headline(v)}\n${[v.state === "error" ? v.message : "", v.said.length > LONG ? `${v.said.slice(0, LONG)}\n(뒤는 card 의 read 로 본다)` : v.said].filter(Boolean).join("\n\n") || "(답 없음)"}`).join("\n\n")}`;
 
 // ---------- 오른쪽 자리 ----------
 // 작업판 칸 하나와 카드의 pi 칸이 치프 오른쪽 자리를 번갈아 쓴다. 안 보이는 쪽은 창에서 떼어 두고 계속 돌린다.

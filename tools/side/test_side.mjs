@@ -10,7 +10,7 @@ const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "side-test-"))
 process.env.SIDE_HOME = path.join(tmp, "home");
 const { Panel } = await import("./panel.mjs");
 const { cols } = await import("./text.mjs");
-const { Stage, digest, list, load, projectOf, save, sessionFile, stateOf, stepOf } = await import("./cards.mjs");
+const { Stage, digest, list, load, projectOf, save, sessionFile, stateOf, stepOf, Watch, notice } = await import("./cards.mjs");
 
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
 function make(cards, size = {}) {
@@ -96,7 +96,7 @@ test("대화 요약: 마지막에 시킨 말 뒤의 일만, PR 은 대화 전체
   const u = { type: "message", message: { role: "user", content: "x" } }, r = (id) => ({ type: "message", message: { role: "toolResult", toolCallId: id } });
   const a = (...content) => ({ type: "message", message: { role: "assistant", content } }), t = (text) => ({ type: "text", text }), c = (id, name, args) => ({ type: "toolCall", id, name, arguments: args });
   const old = a(t("올렸다 https://github.com/o/r/pull/7"));
-  assert.deepEqual(digest([u, old, u]), { now: "생각하는 중", said: "", pr: "https://github.com/o/r/pull/7" });
+  assert.deepEqual(digest([u, old, u]), { now: "생각하는 중", said: "", pr: "https://github.com/o/r/pull/7", asked: "x", last: null });
   assert.equal(digest([u, a(c("1", "bash", { command: "# 시험\ncd /x && npm test" }), c("2", "read", { path: "/a/b.ts" })), r("2")]).now, "$ npm test");
   assert.equal(digest([u, a(t("끝")), a(t("진짜 끝"))]).said, "진짜 끝");
   assert.equal(stepOf("bash", {}), "$ ");
@@ -117,4 +117,16 @@ test("오른쪽 자리: 카드를 열면 목록이 빠지고, 돌아오면 카�
   s.back(0.36); assert.deepEqual([win, focus, s.showing], [["chief", "side"], "side", null]);
   s.show("one", 0.5); win = ["chief"]; focus = null; assert.equal(s.lost(), true);
   s.back(0.36, false); assert.deepEqual([win, focus], [["chief", "side"], null]);
+});
+
+test("치프 알림: 두 번 이어 보인 끝만 한 번, 묶어서. 묻는 카드·주인이 이어 말한 카드·남의 카드는 뺀다", () => {
+  const v = (id, o = {}) => ({ id, chief: "me", title: id, state: "idle", last: "m1", asked: "[일]\n\n해", heard: "[일] 해", said: "됐다", message: "", ...o });
+  let now = [v("a"), v("b"), v("ask", { state: "ask" }), v("mine", { asked: "주인 말" }), v("other", { chief: "you" }), v("hand", { chief: null })];
+  const make = () => new Watch("me", { view: (c) => c, all: () => now, dir: path.join(tmp, "told") }), w = make(), ids = () => w.poll().map((x) => x.id);
+  assert.deepEqual(ids(), []); assert.deepEqual(ids(), ["a", "b"]); assert.deepEqual(ids(), []);
+  now = [v("a", { state: "off" }), v("b", { state: "working" })]; ids(); assert.deepEqual(ids(), []);
+  now = [v("b", { state: "error", last: "m2", message: "끊김" })]; ids(); now = [v("b", { state: "working", last: "m2" })]; assert.deepEqual(ids(), []);
+  now = [v("a"), v("b", { state: "error", last: "m2", message: "끊김" })];
+  const again = make(); again.poll(); const news = again.poll();
+  assert.deepEqual(news.map((x) => x.id), ["b"]); assert.match(notice(news), /## b · b · 오류로 멈췄다\n끊김\n\n됐다/);
 });
