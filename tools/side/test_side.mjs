@@ -8,9 +8,12 @@ import { execFileSync } from "node:child_process";
 
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "side-test-")));
 process.env.SIDE_HOME = path.join(tmp, "home");
-const { Panel } = await import("./panel.mjs");
+process.env.HOME = path.join(tmp, "user");
+// pi 의 agent-status 확장이 쓰는 상태 파일을 흉내 낸다.
+const report = (block, s) => { const d = path.join(tmp, "user/.local/state/dotagents/agent-status"); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, `${block}.json`), JSON.stringify({ pid: process.pid, at: new Date().toISOString(), ...s })); };
+const { Panel, columnOf } = await import("./panel.mjs");
 const { cols } = await import("./text.mjs");
-const { Stage, digest, list, load, projectOf, save, sessionFile, stateOf, stepOf, Watch, News, notice, refuse, ready } = await import("./cards.mjs");
+const { Stage, digest, list, load, projectOf, save, sessionFile, stateOf, stepOf, viewOf, Watch, News, notice, refuse, ready } = await import("./cards.mjs");
 
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
 function make(cards, size = {}) {
@@ -195,4 +198,27 @@ test("다른 창으로 옮겨 간 카드는 떼지 않는다", () => {
 test("치프 알림: 주인이 Esc 로 멈춘 카드는 알리지 않는다", () => {
   const v = { id: "esc", chief: "me", title: "일", state: "idle", last: "m1", asked: "", heard: "", aborted: true }, w = new Watch("me", { view: (c) => c, all: () => [v], dir: path.join(tmp, "esc") });
   w.poll(); assert.deepEqual(w.poll(), []); assert.deepEqual(w.poll(), []);
+});
+
+test("뒤에서 도는 작업: 끝날 작업이 남은 idle 만 하는 중이다. 묻는 중·오류·꺼짐과 옛 상태 파일은 그대로다", () => {
+  const c = { launched: 1000, prompted: true, done: null }, at = (s) => columnOf(stateOf(c, s, 61000)), jobs = ["npm test"];
+  assert.equal(at({ status: "idle", turn: 1, jobs }), "progress");
+  assert.equal(at({ status: "idle", turn: 1, jobs: [] }), "review");
+  assert.equal(at({ status: "idle", turn: 1 }), "review");
+  assert.equal(stateOf(c, { status: "blocked", jobs }, 61000), "ask"); assert.equal(at({ status: "blocked", jobs }), "review");
+  assert.equal(stateOf(c, { status: "error", jobs }, 61000), "error"); assert.equal(at({ status: "error", jobs }), "review");
+  assert.equal(at(null), "review");
+  const card = { id: "1", title: "재는 일", created: 1, session: "none", block: "b1", launched: 1, done: null };
+  report("b1", { status: "idle", turn: 1, at: new Date(Date.now() - 18e4).toISOString(), jobs: ["npm test", "npm run bench"] });
+  assert.match(screen(make([viewOf(card)])), /하는 중 1[\s\S]*▶ 3분째 · 작업 2개를 기다리는 중 · npm test/);
+  report("b1", { status: "working", jobs }); assert.doesNotMatch(viewOf(card).now, /기다리는/);
+});
+
+test("치프 소식: 뒤에서 도는 작업을 기다리는 동안은 없고, 작업이 끝나 마지막 답을 한 뒤 한 번이다", () => {
+  const card = { id: "wait", chief: "me", title: "재는 일", session: "none", block: "b2", launched: 1, prompted: true, done: null };
+  let last;
+  const w = new Watch("me", { all: () => [card], view: (c) => ({ ...viewOf(c), last }), dir: path.join(tmp, "wait") }), polls = (n) => Array.from({ length: n }, () => w.poll().length).reduce((a, b) => a + b);
+  report("b2", { status: "idle", turn: 1, jobs: ["npm test"] }); last = "m1"; assert.equal(polls(4), 0);
+  report("b2", { status: "working", turn: 1, jobs: [] }); assert.equal(polls(2), 0);
+  report("b2", { status: "idle", turn: 2, jobs: [] }); last = "m2"; assert.equal(polls(4), 1);
 });
