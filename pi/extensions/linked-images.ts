@@ -39,6 +39,11 @@ type Part = { render(width: number): readonly string[]; invalidate?(): void };
 export function gate(child: Part, show: (width: number) => boolean) {
   return { render: (width: number) => (show(width) ? child.render(width) : []), invalidate: () => child.invalidate?.() };
 }
+
+/** 그림에 넘기는 폭을 max 로 묶는다. Image 는 폭이 바뀌면 원본을 터미널로 다시 보낸다. max 보다 넓은 창끼리는 그림 크기가 같다. */
+export function capped(child: Part, max: number): Part {
+  return { render: (width: number) => child.render(Math.min(width, max)), invalidate: () => child.invalidate?.() };
+}
 type Limit = number | { w: number; h: number; png?: boolean };
 const inlineLimit = (): Limit => ({ ...INLINE_BOX, png: getCapabilities().images === "kitty" });
 const CACHE = join(homedir(), ".cache", "pi-linked-images");
@@ -361,7 +366,7 @@ export default function (pi: ExtensionAPI) {
       }
       const image = new Image(shown.data, shown.mime, { fallbackColor: (s) => theme.fg("dim", s) }, { filename: path, maxWidthCells: MAX_COLS, maxHeightCells: MAX_ROWS });
       const dims = getImageDimensions(shown.data, shown.mime);
-      box.addChild(new MouseRegion(gate(image, (width) => width >= NARROW_COLS), (event) => {
+      box.addChild(new MouseRegion(gate(capped(image, MAX_COLS + 2), (width) => width >= NARROW_COLS), (event) => {
         if (event.type !== "click" || event.button !== "left") return undefined;
         if (event.x >= drawnColumns(dims, event.width) + 1) return undefined;
         openImage(path, sessionImages(cwd));
