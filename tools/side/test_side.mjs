@@ -73,7 +73,7 @@ test("Enter 는 열고, x 는 마친 일이면 바로, 일하는 중이면 두 �
 
 test("n 으로 맡기고 / 로 찾는다. 적는 동안 글자는 명령이 아니다", () => {
   const p = make([{ id: "1", title: "사과" }, { id: "2", title: "배", state: "done" }]);
-  press(p, "n"); type(p, "q x"); press(p, "shift+enter"); type(p, "둘째"); assert.match(screen(p), /q x\s*\n 둘째/); press(p, "enter");
+  press(p, "n"); type(p, "q x"); press(p, "shift+enter"); type(p, "둘째"); assert.match(screen(p), /q x\s*\n  둘째/); press(p, "enter");
   assert.deepEqual(p.did, [["create", "q x\n둘째"]]);
   press(p, "n", "enter", "esc"); assert.equal(p.did.length, 1);
   press(p, "/"); type(p, "배"); assert.match(screen(p), /DONE ─+ 1 ▾/); assert.doesNotMatch(screen(p), /사과/);
@@ -259,4 +259,38 @@ test("영어 화면과 움직임: 스피너, 묻는 띠의 깜빡임, 막 답이
   p.set([{ ...p.find("1"), state: "idle", said: "됐다" }]); const at = p.fresh.get("1");
   assert.ok(at); assert.ok(raw(at + 450).includes("\x1b[7m하")); assert.ok(!raw(at + 2000).includes("\x1b[7m하"));
   assert.equal(p.animating(at + 5000), false);
+});
+
+test("새 일은 작업이 생길 자리에서 적고, 맡기면 그 작업을 고른다. 적는 동안 위쪽 작업이 늘어도 입력칸은 같은 줄이다", () => {
+  const work = (id, title) => ({ id, title, state: "working", at: 1, created: Number(id), said: "", now: "$ ls", message: "", pr: null, prompt: "" }), p = make([]), many = Array.from({ length: 12 }, (_, i) => work(`${i + 1}`, `일${i + 1}`));
+  press(p, "n"); assert.match(screen(p), /WORKING ─+ 0 ▾ *\n  What should it do\?/); assert.doesNotMatch(screen(p), /No tasks yet/); press(p, "esc"); assert.match(screen(p), /No tasks yet/);
+  p.set(many); p.height = 24; p.fold.add("progress"); press(p, "n"); type(p, "새 일"); const { rows, cursor } = p.frame();
+  assert.match(strip(rows[cursor.row]), /^  새 일 *$/); assert.equal(cursor.col, 7); assert.ok(rows.findIndex((r) => strip(r).includes("일12")) < cursor.row);
+  p.set([...many, { ...work("20", "물음"), state: "ask" }, { ...work("21", "물음2"), state: "ask" }]); assert.deepEqual(p.frame().cursor, cursor);
+  p.fold.delete("progress"); p.io.create = () => { p.set([...many, work("30", "새 일")]); return "30"; }; press(p, "enter");
+  assert.equal(p.pick, "30"); assert.equal(p.frame().cursor, null); assert.ok(p.hits.some((h) => h?.key === "30"));
+});
+
+test("구역을 옮긴 작업은 떠난 자리에 흐리게 남았다가 0.5초 안에 사라진다. 정리한 작업은 ✓ 를 달고, 사라진 뒤에 센다", () => {
+  const p = make([{ id: "1", title: "하는 일", state: "working", now: "$ ls" }, { id: "2", title: "마친 일", said: "됐다" }, { id: "3", title: "옛일", state: "done" }]), at = (ms, id) => strip(p.frame(p.ghosts.get(id).at + ms).rows.join("\n"));
+  p.set(p.cards.map((c) => (c.id === "1" ? { ...c, state: "idle", said: "끝" } : c)));
+  assert.match(at(0, "1"), /REVIEW ─+ 2 ▾[\s\S]*하는 일[\s\S]*WORKING ─+ 0 ▾ *\n  하는 일[^\n]*\n  \S \$ ls/); assert.equal(p.hits.filter((h) => h?.key === "1").length, 2);
+  assert.doesNotMatch(at(400, "1"), /\$ ls/); assert.doesNotMatch(at(500, "1"), /WORKING/); assert.equal(p.animating(p.ghosts.get("1").at + 600), true);
+  p.set(p.cards.map((c) => (c.id === "2" ? { ...c, state: "done" } : c)));
+  assert.match(at(0, "2"), /✓ 마친 일[\s\S]*DONE ─+ 1 ▸/); assert.doesNotMatch(at(500, "2"), /마친 일/); assert.match(at(500, "2"), /DONE ─+ 2 ▸/);
+  p.animating(Date.now() + 5000); assert.equal(p.ghosts.size, 0); assert.equal(p.animating(Date.now() + 5000), false);
+  press(p, "n"); p.set(p.cards.map((c) => (c.id === "1" ? { ...c, state: "error" } : c))); assert.equal(p.ghosts.size, 0);
+});
+
+test("맡기지 못하면 적은 글이 남는다. 찾은 말이 남아 있어도 새 작업이 보이고, 찾은 말과 다른 작업은 흐리게도 보이지 않는다", () => {
+  const p = make([{ id: "1", title: "사과" }, { id: "2", title: "배" }]), add = { ...p.cards[0], id: "3", title: "귤", state: "working", created: 3 };
+  p.io.create = () => undefined; press(p, "n"); type(p, "귤"); press(p, "enter"); assert.equal(p.making?.text, "귤"); press(p, "esc");
+  p.search.set("배"); p.set(p.cards.map((c) => (c.id === "1" ? { ...c, state: "done" } : c))); assert.equal(p.ghosts.size, 1); assert.doesNotMatch(screen(p), /사과/);
+  p.io.create = () => { p.set([...p.cards, add]); return "3"; }; press(p, "n"); type(p, "귤"); press(p, "enter"); assert.equal(p.making, null); assert.equal(p.pick, "3"); assert.match(screen(p), /귤/);
+});
+
+test("x 로 끝내면 다음 작업이 골라진다. 마지막이면 앞 작업이고, 끝내지 못했으면 그대로다", () => {
+  const p = make([{ id: "1", title: "가", at: 3 }, { id: "2", title: "나", at: 2 }, { id: "3", title: "다", at: 1 }]), end = (v) => p.set(p.cards.map((c) => (c.id === v.id ? { ...c, state: "done" } : c)));
+  p.io.finish = () => {}; press(p, "x"); assert.equal(p.pick, "1");
+  p.io.finish = end; press(p, "j", "x"); assert.equal(p.pick, "3"); press(p, "x"); assert.equal(p.pick, "1"); press(p, "x"); assert.equal(p.pick, "#done");
 });

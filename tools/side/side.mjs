@@ -43,8 +43,8 @@ const panel = new Panel({ width: out.columns, height: out.rows, name: project.na
     // 목록을 그린 뒤 바뀌었을 수 있어 파일을 다시 읽는다.
     stage.show(ready(load(v.id), stage.session).block, 0.5); mark();
   }),
-  finish: (v) => { attempt(() => finish({ ...load(v.id), pr: v.pr })); refresh(); panel.say(`Done. You can reopen it from DONE`, S.green, 3000); },
-  create: (text) => { attempt(() => start({ title: oneLine(text.split("\n")[0]).slice(0, 60), prompt: text, cwd: o.dir }, stage.session)); refresh(); },
+  finish: (v) => { const ok = attempt(() => finish({ ...load(v.id), pr: v.pr })); refresh(); if (ok) panel.say(`Done. You can reopen it from DONE`, S.green, 3000); },
+  create: (text) => { const c = attempt(() => start({ title: oneLine(text.split("\n")[0]).slice(0, 60), prompt: text, cwd: o.dir }, stage.session)); refresh(); return c?.id; },
   leave: () => attempt(() => stage.focus(o.block)),
   url: (u) => spawn("open", [u], { stdio: "ignore", detached: true }).unref(), quit,
 } });
