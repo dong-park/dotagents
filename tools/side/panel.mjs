@@ -8,16 +8,16 @@ export const COLUMNS = [["needs", "NEEDS YOU"], ["review", "REVIEW"], ["progress
 const RANK = { ask: 0, error: 1 }, rank = (c) => RANK[c.state] ?? 2;
 const ORDER = { needs: (a, b) => rank(a) - rank(b) || a.at - b.at, review: (a, b) => b.at - a.at, progress: (a, b) => a.created - b.created, done: (a, b) => b.at - a.at };
 const DONE_MAX = 20;
-const SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏", SWEEP_MS = 900, SWEEP_WIDE = 8;
+const SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏", SWEEP_MS = 900, SWEEP_WIDE = 8, GHOST_MS = 500;
 export const columnOf = (state) => (state === "done" ? "done" : state === "working" ? "progress" : state === "ask" || state === "error" ? "needs" : "review");
 export const age = (at, now = Date.now()) => { const m = Math.floor(Math.max(0, now - at) / 60000); return !at ? "" : m < 1 ? "now" : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`; };
 export const took = (at, now = Date.now()) => { const m = Math.floor(Math.max(0, now - at) / 60000); return m < 1 ? "now" : m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
 const plain = (s) => oneLine(String(s).split("\n").map((l) => l.replace(/^[#>\s*-]+/, "").replace(/\*\*|`/g, "")).find((l) => l.trim()) ?? "");
 
 export class Panel {
-  // io: { open(card), finish(card), create(text), leave(), url(u), quit() }
+  // io: { open(card), finish(card), create(text) 만든 카드의 id. 못 만들었으면 적은 글을 돌려놓는다, leave(), url(u), quit() }
   constructor({ width = 54, height = 40, name = "", io = {}, draw = () => {} } = {}) {
-    Object.assign(this, { width, height, name, io, draw, cards: [], fold: new Set(["done"]), pick: null, top: 0, hits: [], search: new Editor(), searching: false, making: null, sure: null, flash: null, look: { pick: "", ask: S.yellow, rest: S.dim + S.yellow }, fresh: new Map() });
+    Object.assign(this, { width, height, name, io, draw, cards: [], fold: new Set(["done"]), pick: null, top: 0, hits: [], search: new Editor(), searching: false, making: null, sure: null, flash: null, look: { pick: "", ask: S.yellow, rest: S.dim + S.yellow }, fresh: new Map(), ghosts: new Map(), anchor: null });
   }
   say(text, style = S.yellow, ms = 5000) { this.flash = { text, style, until: Date.now() + ms }; this.draw(); setTimeout(() => this.draw(), ms + 20).unref(); }
   // 새로 읽은 카드. 휠로 비운 선택은 그대로 둔다. 다시 고르면 화면이 그 카드로 튄다.
@@ -25,16 +25,24 @@ export class Panel {
     const first = !this.cards.length;
     // 하던 카드가 「NEEDS YOU」나 「REVIEW」로 온 때를 적는다.
     for (const c of cards) if (this.find(c.id)?.state === "working" && ["needs", "review"].includes(columnOf(c.state))) this.fresh.set(c.id, Date.now());
+    // 구역을 옮긴 카드는 떠난 자리에 흐리게 잠깐 남는다. 글을 적거나 찾는 중에는 남기지 않는다.
+    if (!this.making && !this.searching) for (const c of cards) { const was = this.find(c.id); if (was && columnOf(was.state) !== columnOf(c.state)) this.ghosts.set(c.id, { was, done: c.state === "done", at: Date.now() }); }
     this.cards = cards;
     if (this.pick ? this.pick[0] !== "#" && !this.find(this.pick) : first) { this.pick = null; this.move(0); }
   }
   find(id) { return this.cards.find((c) => c.id === id) ?? null; }
-  rows() {
-    const words = this.search.text.toLowerCase().split(/\s+/).filter(Boolean), hit = this.cards.filter((c) => words.every((w) => `${c.title} ${c.prompt ?? ""}`.toLowerCase().includes(w)));
+  // 아직 떠난 자리에 남아 있는 카드들.
+  leaving(now) { return this.making || this.searching ? [] : [...this.ghosts.values()].filter((g) => now - g.at < GHOST_MS); }
+  rows(now = Date.now()) {
+    const words = this.search.text.toLowerCase().split(/\s+/).filter(Boolean), found = (c) => words.every((w) => `${c.title} ${c.prompt ?? ""}`.toLowerCase().includes(w)), hit = this.cards.filter(found), ghosts = this.leaving(now).filter((g) => found(g.was));
     return COLUMNS.flatMap(([id, name]) => {
       // 하는 중은 띄운 순서를 지킨다. 상태가 바뀔 때마다 자리가 뛰면 고르던 것을 놓친다.
-      const list = hit.filter((c) => columnOf(c.state) === id).sort(ORDER[id]), open = list.length > 0 && (words.length > 0 || !this.fold.has(id)), shown = id === "done" ? list.slice(0, DONE_MAX) : list;
-      return [{ section: id, key: `#${id}`, name, count: list.length, open }, ...(open ? shown.map((card) => ({ card, key: card.id })) : []), ...(shown.length < list.length && open ? [{ more: list.length - shown.length }] : [])];
+      const list = hit.filter((c) => columnOf(c.state) === id).sort(ORDER[id]), draft = id === "progress" && this.making, left = ghosts.filter((g) => columnOf(g.was.state) === id && (words.length > 0 || !this.fold.has(id)));
+      const open = draft || left.length > 0 || (list.length > 0 && (words.length > 0 || !this.fold.has(id))), shown = id === "done" ? list.slice(0, DONE_MAX) : list;
+      // 끝낸 카드는 떠난 자리에서 사라진 뒤에 센다.
+      const count = list.length - (id === "done" ? ghosts.filter((g) => g.done).length : 0);
+      const items = [...shown.map((card) => ({ card, key: card.id })), ...left.map((ghost) => ({ ghost }))].sort((a, b) => ORDER[id](a.card ?? a.ghost.was, b.card ?? b.ghost.was));
+      return [{ section: id, key: `#${id}`, name, count, open, show: count > 0 || open }, ...(open ? items : []), ...(draft ? [{ draft }] : []), ...(shown.length < list.length && open ? [{ more: list.length - shown.length }] : [])];
     });
   }
   move(by) {
@@ -51,7 +59,8 @@ export class Panel {
   // 움직일 것이 있을 때만 다시 그린다. 적는 동안에는 멈춘다. 한글을 조합하는 칸이 흔들리지 않게 한다.
   animating(now = Date.now()) {
     for (const [id, at] of this.fresh) if (now - at > SWEEP_MS + 200) this.fresh.delete(id);
-    return !this.making && !this.searching && (this.fresh.size > 0 || this.cards.some((c) => c.state === "working" || c.state === "ask"));
+    for (const [id, g] of this.ghosts) if (now - g.at > GHOST_MS + 200) this.ghosts.delete(id);
+    return !this.making && !this.searching && (this.fresh.size > 0 || this.ghosts.size > 0 || this.cards.some((c) => c.state === "working" || c.state === "ask"));
   }
   // 막 답이 온 카드의 제목을 빛이 한 번 훑는다.
   title(c, style, now) {
@@ -84,6 +93,16 @@ export class Panel {
     const sub = clip(this.sub(c), room(link) - (spin ? 2 : 0), c.state === "working" ? 1 : on ? 4 : hot ? 2 : 1);
     return [...rows, ...sub.map((t, i) => row(`${spin}${t}`, i ? "" : link, !i && Boolean(link)))];
   }
+  // 떠난 자리의 흐린 카드. 끝낸 카드는 ✓ 를 단다. 사라지기 직전에는 한 줄로 줄어 아래 카드가 한꺼번에 튀지 않는다.
+  ghost(g, now) {
+    const [first, ...rest] = this.item({ ...g.was, title: `${g.done ? "✓ " : ""}${g.was.title}` }, false, now), faint = ({ text }) => ({ text: paint(S.dim, text.replace(/\x1b\[[0-9;]*m/g, "")) });
+    return [first, ...(now - g.at < GHOST_MS * 0.6 ? rest : [])].map(faint);
+  }
+  // 새 일을 적는 칸. 카드가 생길 자리에 카드 모양으로 연다.
+  draft(e) {
+    const l = e.layout(this.width - 3), max = Math.max(1, Math.min(8, this.height - 12)), from = Math.max(0, Math.min(l.row - max + 1, l.lines.length - max)), bar = paint(S.blue + S.inverse, " ");
+    return (e.text ? l.lines.slice(from, from + max) : [paint(S.dim, "What should it do?")]).map((t, i) => ({ draft: true, caret: i === l.row - from ? 2 + l.col : null, text: ground(this.look.pick, pad(`${bar} ${t}`, this.width)) }));
+  }
   foot() {
     const w = this.width;
     if (this.flash && this.flash.until > Date.now()) return wrapSpans([[this.flash.text, this.flash.style]], w - 3).slice(0, 4).map((l) => `  ${l}`);
@@ -95,35 +114,33 @@ export class Panel {
   frame(now = Date.now()) {
     const w = this.width, lines = [];
     this.cursor = null;
-    for (const r of this.rows()) {
+    for (const r of this.rows(now)) {
+      if (r.ghost || r.draft) { if (lines.at(-1)?.key?.[0] !== "#") lines.push({ text: "" }); lines.push(...(r.draft ? this.draft(r.draft) : this.ghost(r.ghost, now))); continue; }
       if (r.card) { if (lines.at(-1)?.key?.[0] !== "#" && r.card.state !== "done") lines.push({ text: "" }); lines.push(...this.item(r.card, r.key === this.pick, now)); continue; }
       if (r.more) { lines.push({ text: paint(S.dim, `  ${r.more} more · / to find`) }); continue; }
-      if (!r.count) continue;
+      if (!r.show) continue;
       if (lines.length) lines.push({ text: "" });
       const on = r.key === this.pick, count = paint(S.dim, `${r.count} ${r.open ? "▾" : r.count ? "▸" : " "} `);
       const label = ` ${on ? paint(S.blue, "▌") : ""}${paint(S.bold + (on ? S.blue : ""), r.name)} `;
       lines.push({ key: r.key, text: `${label}${paint(S.dim, "─".repeat(Math.max(0, w - cols(label) - cols(count) - 1)))} ${count}` });
     }
-    if (!this.cards.length) lines.splice(0, lines.length, { text: paint(S.dim, "  No cards yet") }, { text: "" }, ...wrapSpans([["Ask the chief to hand off work, or press n", S.dim]], w - 3).map((l) => ({ text: `  ${l}` })));
+    if (!this.cards.length && !this.making) lines.splice(0, lines.length, { text: paint(S.dim, "  No cards yet") }, { text: "" }, ...wrapSpans([["Ask the chief to hand off work, or press n", S.dim]], w - 3).map((l) => ({ text: `  ${l}` })));
     const asking = this.cards.filter((c) => c.state === "ask" || c.state === "error").length, open = this.cards.filter((c) => c.state !== "done").length;
     const badge = ` ${paint(S.bold + S.inverse, " DESK ")} `, stats = `${paint(S.dim, `${open} open`)}${asking ? `  ${paint(this.look.ask, `● ${asking} need you`)}` : ""}`;
-    const head = [`${badge}${paint(S.bold, fit(this.name, Math.max(4, w - cols(badge) - cols(stats) - 3)))}  ${stats}`, this.searching || this.search.text ? `  ${paint(S.blue, "/")} ${this.search.text}` : ""], input = [];
+    const head = [`${badge}${paint(S.bold, fit(this.name, Math.max(4, w - cols(badge) - cols(stats) - 3)))}  ${stats}`, this.searching || this.search.text ? `  ${paint(S.blue, "/")} ${this.search.text}` : ""];
     if (this.searching) this.cursor = { row: 1, col: Math.min(w - 1, 4 + this.search.layout(1e4).col) };
     const foot = this.foot();
-    let caret = null;
-    if (this.making) {
-      const l = this.making.layout(w - 3), max = Math.max(1, Math.min(8, this.height - 12)), from = Math.max(0, Math.min(l.row - max + 1, l.lines.length - max));
-      input.push(` ${paint(S.blue, "─".repeat(w - 2))}`, ...(this.making.text ? l.lines.slice(from, from + max).map((t) => ` ${t}`) : [paint(S.dim, "  What should it do?")]), ` ${paint(S.blue, "─".repeat(w - 2))}`);
-      caret = [1 + l.row - from, 1 + l.col];
-    }
-    const room = Math.max(0, this.height - head.length - input.length - foot.length), a = lines.findIndex((l) => l.key && l.key === this.pick), b = lines.findLastIndex((l) => l.key && l.key === this.pick);
+    const mine = (l) => (this.making ? l.draft : l.key && l.key === this.pick), room = Math.max(0, this.height - head.length - foot.length), a = lines.findIndex(mine), b = lines.findLastIndex(mine);
+    // 적는 동안 위쪽 카드가 늘어도 입력칸은 화면의 같은 줄에 둔다. 한글을 조합하는 칸이 흔들리지 않게 한다.
+    if (this.making && this.anchor !== null) this.top = a - this.anchor;
     if (a >= 0 && a < this.top) this.top = a <= 2 ? 0 : a;
     if (b >= this.top + room) this.top = b - room + 1;
     this.top = Math.max(0, Math.min(this.top, lines.length - room));
-    const shown = lines.slice(this.top, this.top + room);
+    this.anchor = this.making ? a - this.top : null;
+    const shown = lines.slice(this.top, this.top + room), caret = shown.findIndex((l) => l.caret != null);
     this.hits = [null, null, ...shown];
-    if (caret) this.cursor = { row: head.length + room + caret[0], col: caret[1] };
-    const rows = [...head, ...shown.map((l) => l.text), ...Array(room - shown.length).fill(""), ...input, ...foot].slice(0, this.height);
+    if (caret >= 0) this.cursor = { row: head.length + caret, col: Math.min(w - 1, shown[caret].caret) };
+    const rows = [...head, ...shown.map((l) => l.text), ...Array(room - shown.length).fill(""), ...foot].slice(0, this.height);
     return { rows: rows.map((l) => pad(l, w)), cursor: this.cursor };
   }
 
@@ -149,7 +166,11 @@ export class Panel {
     else if (n === "p" && c?.pr) this.io.url?.(c.pr);
     else if (n === "x" && c && c.state !== "done") {
       if (["working", "ask"].includes(c.state) && this.sure !== c.id) { this.sure = c.id; return this.say(c.state === "ask" ? "This card is asking you. Press x again to close it" : "Still working. Press x again to stop and close it"); }
-      this.sure = null; this.io.finish?.(c);
+      this.sure = null;
+      // 끝낸 카드 다음 카드를 고른다. 마지막이면 앞 카드다.
+      const left = this.rows().filter((r) => r.card && r.card.state !== "done").map((r) => r.key), at = left.indexOf(c.id);
+      this.io.finish?.(c);
+      if (this.find(c.id)?.state === "done") this.pick = left[at + 1] ?? left[at - 1] ?? "#done";
     } else if (n === "q") this.io.quit?.();
   }
   activate(key) {
@@ -165,7 +186,7 @@ export class Panel {
   makeKey(k) {
     const e = this.making;
     if (k.name === "esc") this.making = null;
-    else if (k.name === "enter") { const t = e.text.trim(); if (t) { this.making = null; this.io.create?.(t); } }
+    else if (k.name === "enter") { const t = e.text.trim(); if (t) { this.making = null; const id = this.io.create?.(t); if (id) { this.pick = id; this.flash = null; this.search.set(""); } else this.making = e; } }
     else if (["shift+enter", "alt+enter", "ctrl+j"].includes(k.name)) e.insert("\n");
     else if (k.text != null) e.insert(k.text);
     else e.key(k.name, this.width - 3);
