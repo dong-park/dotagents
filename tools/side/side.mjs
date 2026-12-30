@@ -29,7 +29,7 @@ const back = (focus = true) => { attempt(() => stage.back(share, focus)); attemp
 const quit = () => {
   if (closed) return;
   closed = true;
-  // 보이던 카드의 pi 는 끄지 않고 창에서만 뗀다.
+  // 보이던 작업의 pi 는 끄지 않고 창에서만 뗀다.
   try { stage.drop(); } catch {}
   out.write("\x1b[?1006l\x1b[?1000l\x1b[?2004l\x1b[?25h\x1b[?1049l");
   try { process.stdin.setRawMode(false); } catch {}
@@ -50,7 +50,7 @@ const panel = new Panel({ width: out.columns, height: out.rows, name: project.na
 } });
 attempt(mark);
 for (const s of ["SIGTERM", "SIGHUP", "SIGINT"]) process.on(s, quit);
-// 카드의 pi 에서 단축키를 누르면 이 신호가 온다.
+// 작업의 pi 에서 단축키를 누르면 이 신호가 온다.
 process.on("SIGUSR2", () => back());
 
 out.write("\x1b[?1049h\x1b[2J\x1b[?2004h\x1b[?1000h\x1b[?1006h\x1b]2;Desk\x07");
@@ -62,7 +62,7 @@ process.stdin.on("data", (d) => {
   if (keys.pending) esc = setTimeout(() => keys.flush().forEach((k) => panel.key(k)), 40);
 });
 out.on("resize", () => { panel.width = out.columns; panel.height = out.rows; prev = []; out.write("\x1b[2J"); draw(); });
-// 배경색은 처음 한 번만 묻는다. 답이 없으면 배경 없이 띠와 글자색으로 고른 카드를 보인다.
+// 배경색은 처음 한 번만 묻는다. 답이 없으면 배경 없이 띠와 글자색으로 고른 작업을 보인다.
 out.write("\x1b]11;?\x07");
 refresh();
 setInterval(() => { if (panel.animating()) draw(); }, 100);
