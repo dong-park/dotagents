@@ -7,3 +7,5 @@ timeout = 3
 [[fields]]
 name = "desk"
 title = "DESK"
+# 하는 중 1 · 확인 2 (18칸)와 칸 사이 간격이 들어간다. 정하지 않으면 좁은 화면에서 확인 수가 잘린다
+width = 21
