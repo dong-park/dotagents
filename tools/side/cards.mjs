@@ -84,7 +84,7 @@ export function finish(card) { if (!["off", "done"].includes(stateOf(card))) try
 export function ready(card, session, { status = statusOf(card), go = launch, end = finish } = {}) {
   const state = stateOf(card, status), away = status && card.rex !== session;
   // Rex 는 다른 세션의 칸을 옮겨 오지 못한다. 쉬는 pi 면 닫고 여기서 같은 대화를 잇는다.
-  if (away && state !== "idle") throw new Error("다른 Rex 세션에서 도는 중입니다. x 로 닫은 뒤 끝남에서 열면 여기서 이어집니다");
+  if (away && state !== "idle") throw new Error("Running in another Rex session. Close it with x, then reopen it from DONE");
   if (away) return go(end(card), session);
   return ["off", "done"].includes(state) ? go(card, session) : card;
 }
@@ -113,8 +113,8 @@ export function sessionFile(id, root = SESSIONS) {
 }
 const short = (p) => String(p ?? "").replace(HOME, "~").split("/").slice(-2).join("/");
 export function stepOf(name, a = {}) {
-  if (name === "read") return `읽는 중 ${short(a.path)}`;
-  if (name === "edit" || name === "write") return `고치는 중 ${short(a.path)}`;
+  if (name === "read") return `reading ${short(a.path)}`;
+  if (name === "edit" || name === "write") return `editing ${short(a.path)}`;
   if (name === "bash" || name === "bg_run") {
     const line = String(a.command ?? "").split("\n").map((l) => l.trim()).find((l) => l && !l.startsWith("#")) ?? "";
     return `$ ${oneLine(line.replace(/^cd\s+("[^"]*"|\S+)\s*(&&|;)\s*/, ""))}`;
@@ -136,12 +136,12 @@ export function digest(entries) {
       if (c.type === "toolCall" && i > from) { step = stepOf(c.name, c.arguments); open.set(c.id, step); }
     }
   });
-  return { now: [...open.values()].at(-1) ?? (step || "생각하는 중"), said, pr, asked: from < 0 ? "" : textOf(entries[from].message), last };
+  return { now: [...open.values()].at(-1) ?? (step || "thinking"), said, pr, asked: from < 0 ? "" : textOf(entries[from].message), last };
 }
 const seen = new Map();
 export function talkOf(card, root) {
   const f = sessionFile(card.session, root);
-  if (!f) return { now: "여는 중", said: "", pr: null, asked: "", last: null };
+  if (!f) return { now: "opening", said: "", pr: null, asked: "", last: null };
   const size = fs.statSync(f).size, hit = seen.get(f);
   if (hit?.size === size) return hit.data;
   const data = digest(fs.readFileSync(f, "utf8").split("\n").flatMap((l) => { try { return l ? [JSON.parse(l)] : []; } catch { return []; } }));
@@ -151,7 +151,7 @@ export function talkOf(card, root) {
 // 화면과 치프가 보는 카드. 큰 기록을 매번 읽지 않게 끝난 카드는 기록을 읽지 않는다.
 export function viewOf(card) {
   const status = card.done ? null : statusOf(card), state = stateOf(card, status), talk = card.done ? { now: "", said: "", pr: card.pr ?? null } : talkOf(card);
-  return { ...card, state, at: card.done ?? (Date.parse(status?.at) || card.launched), message: status?.message ?? "", aborted: status?.aborted ?? false, ...talk, ...(waiting(status) && { now: `작업 ${status.jobs.length}개를 기다리는 중 · ${oneLine(status.jobs[0])}` }) };
+  return { ...card, state, at: card.done ?? (Date.parse(status?.at) || card.launched), message: status?.message ?? "", aborted: status?.aborted ?? false, ...talk, ...(waiting(status) && { now: `waiting on ${status.jobs.length} job${status.jobs.length > 1 ? "s" : ""} · ${oneLine(status.jobs[0])}` }) };
 }
 
 // ---------- 치프에게 알리기 ----------

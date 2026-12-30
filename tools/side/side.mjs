@@ -43,7 +43,7 @@ const panel = new Panel({ width: out.columns, height: out.rows, name: project.na
     // 목록을 그린 뒤 바뀌었을 수 있어 파일을 다시 읽는다.
     stage.show(ready(load(v.id), stage.session).block, 0.5); mark();
   }),
-  finish: (v) => { attempt(() => finish({ ...load(v.id), pr: v.pr })); refresh(); panel.say(`끝냈습니다. 끝남에서 다시 열 수 있습니다`, S.green, 3000); },
+  finish: (v) => { attempt(() => finish({ ...load(v.id), pr: v.pr })); refresh(); panel.say(`Done. You can reopen it from DONE`, S.green, 3000); },
   create: (text) => { attempt(() => start({ title: oneLine(text.split("\n")[0]).slice(0, 60), prompt: text, cwd: o.dir }, stage.session)); refresh(); },
   leave: () => attempt(() => stage.focus(o.block)),
   url: (u) => spawn("open", [u], { stdio: "ignore", detached: true }).unref(), quit,
@@ -53,7 +53,7 @@ for (const s of ["SIGTERM", "SIGHUP", "SIGINT"]) process.on(s, quit);
 // 카드의 pi 에서 단축키를 누르면 이 신호가 온다.
 process.on("SIGUSR2", () => back());
 
-out.write("\x1b[?1049h\x1b[2J\x1b[?2004h\x1b[?1000h\x1b[?1006h\x1b]2;데스크\x07");
+out.write("\x1b[?1049h\x1b[2J\x1b[?2004h\x1b[?1000h\x1b[?1006h\x1b]2;Desk\x07");
 process.stdin.setRawMode(true).setEncoding("utf8");
 const keys = new KeyReader();
 process.stdin.on("data", (d) => {
@@ -65,6 +65,7 @@ out.on("resize", () => { panel.width = out.columns; panel.height = out.rows; pre
 // 배경색은 처음 한 번만 묻는다. 답이 없으면 배경 없이 띠와 글자색으로 고른 카드를 보인다.
 out.write("\x1b]11;?\x07");
 refresh();
+setInterval(() => { if (panel.animating()) draw(); }, 100);
 setInterval(() => {
   if (!alive(Number(o.owner))) return quit();
   // 보이던 pi 가 꺼졌거나 다른 창으로 갔으면 목록이 제자리로 온다.

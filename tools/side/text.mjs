@@ -3,7 +3,7 @@ import { cellWidth, cols, fit, pad } from "../q/tui.mjs";
 export { cellWidth, cols, fit, pad };
 
 const RESET = "\x1b[0m";
-export const S = { bold: "\x1b[1m", dim: "\x1b[2m", red: "\x1b[31m", green: "\x1b[32m", yellow: "\x1b[33m", blue: "\x1b[34m", mag: "\x1b[35m" };
+export const S = { inverse: "\x1b[7m", bold: "\x1b[1m", dim: "\x1b[2m", red: "\x1b[31m", green: "\x1b[32m", yellow: "\x1b[33m", blue: "\x1b[34m", mag: "\x1b[35m" };
 export const paint = (style, s) => (style && s ? style + s + RESET : s);
 // 줄 전체에 배경을 깐다. 줄 안의 색이 끝날 때 배경도 풀리므로 다시 켠다.
 export const ground = (bg, s) => (bg ? bg + s.replaceAll(RESET, RESET + bg) + RESET : s);
