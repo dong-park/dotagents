@@ -35,7 +35,7 @@ export default async function (pi: ExtensionAPI) {
 			};
 			ctx.ui.setWidget("work-side", (t: any, theme: any) => {
 				tui = t;
-				return new MouseRegion(new Text(theme.fg("dim", "‹ 데스크 (←)"), 1, 0), (event: any) => {
+				return new MouseRegion(new Text(theme.fg("dim", "‹ Desk (←)"), 1, 0), (event: any) => {
 					if (event.type !== "click" || event.button !== "left") return undefined;
 					back();
 					return { handled: true };
