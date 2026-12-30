@@ -12,7 +12,7 @@ export function look(reply) {
   const m = String(reply).match(/^11;rgba?:([0-9a-f]+)\/([0-9a-f]+)\/([0-9a-f]+)/i);
   if (!m) return null;
   const rgb = m.slice(1).map((h) => parseInt(h, 16) / (16 ** h.length - 1)), dark = rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11 < 0.5;
-  return { pick: `\x1b[48;2;${rgb.map((v) => Math.round(255 * (v + ((dark ? 1 : 0) - v) * (dark ? 0.13 : 0.08)))).join(";")}m`, ask: `\x1b[38;5;${dark ? 214 : 166}m` };
+  return { pick: `\x1b[48;2;${rgb.map((v) => Math.round(255 * (v + ((dark ? 1 : 0) - v) * (dark ? 0.13 : 0.08)))).join(";")}m`, ask: `\x1b[38;5;${dark ? 214 : 166}m`, rest: `\x1b[38;5;${dark ? 94 : 216}m` };
 }
 // 바깥에서 온 글의 제어 문자를 뗀다. 남겨 두면 대화 속 글이 화면을 깨뜨린다.
 export const clean = (s) => String(s ?? "").replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "").replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, "")

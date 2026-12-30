@@ -3,13 +3,13 @@ import { qwertyOf } from "../q/tui.mjs";
 import { S, paint, pad, fit, cols, ground, look, wrapSpans, Editor } from "./text.mjs";
 import { oneLine } from "./cards.mjs";
 
-export const COLUMNS = [["review", "NEEDS YOU"], ["progress", "WORKING"], ["done", "DONE"]];
+export const COLUMNS = [["needs", "NEEDS YOU"], ["review", "REVIEW"], ["progress", "WORKING"], ["done", "DONE"]];
 // 주인을 기다리는 카드가 위다. 묻는 카드끼리는 오래 기다린 것이 먼저다.
 const RANK = { ask: 0, error: 1 }, rank = (c) => RANK[c.state] ?? 2;
-const ORDER = { review: (a, b) => rank(a) - rank(b) || (rank(a) ? b.at - a.at : a.at - b.at), progress: (a, b) => a.created - b.created, done: (a, b) => b.at - a.at };
+const ORDER = { needs: (a, b) => rank(a) - rank(b) || a.at - b.at, review: (a, b) => b.at - a.at, progress: (a, b) => a.created - b.created, done: (a, b) => b.at - a.at };
 const DONE_MAX = 20;
 const SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏", SWEEP_MS = 900, SWEEP_WIDE = 8;
-export const columnOf = (state) => (state === "done" ? "done" : state === "working" ? "progress" : "review");
+export const columnOf = (state) => (state === "done" ? "done" : state === "working" ? "progress" : state === "ask" || state === "error" ? "needs" : "review");
 export const age = (at, now = Date.now()) => { const m = Math.floor(Math.max(0, now - at) / 60000); return !at ? "" : m < 1 ? "now" : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`; };
 export const took = (at, now = Date.now()) => { const m = Math.floor(Math.max(0, now - at) / 60000); return m < 1 ? "now" : m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
 const plain = (s) => oneLine(String(s).split("\n").map((l) => l.replace(/^[#>\s*-]+/, "").replace(/\*\*|`/g, "")).find((l) => l.trim()) ?? "");
@@ -17,14 +17,14 @@ const plain = (s) => oneLine(String(s).split("\n").map((l) => l.replace(/^[#>\s*
 export class Panel {
   // io: { open(card), finish(card), create(text), leave(), url(u), quit() }
   constructor({ width = 54, height = 40, name = "", io = {}, draw = () => {} } = {}) {
-    Object.assign(this, { width, height, name, io, draw, cards: [], fold: new Set(["done"]), pick: null, top: 0, hits: [], search: new Editor(), searching: false, making: null, sure: null, flash: null, look: { pick: "", ask: S.yellow }, fresh: new Map() });
+    Object.assign(this, { width, height, name, io, draw, cards: [], fold: new Set(["done"]), pick: null, top: 0, hits: [], search: new Editor(), searching: false, making: null, sure: null, flash: null, look: { pick: "", ask: S.yellow, rest: S.dim + S.yellow }, fresh: new Map() });
   }
   say(text, style = S.yellow, ms = 5000) { this.flash = { text, style, until: Date.now() + ms }; this.draw(); setTimeout(() => this.draw(), ms + 20).unref(); }
   // 새로 읽은 카드. 휠로 비운 선택은 그대로 둔다. 다시 고르면 화면이 그 카드로 튄다.
   set(cards) {
     const first = !this.cards.length;
-    // 하던 카드가 「NEEDS YOU」로 온 때를 적는다.
-    for (const c of cards) if (this.find(c.id)?.state === "working" && columnOf(c.state) === "review") this.fresh.set(c.id, Date.now());
+    // 하던 카드가 「NEEDS YOU」나 「REVIEW」로 온 때를 적는다.
+    for (const c of cards) if (this.find(c.id)?.state === "working" && ["needs", "review"].includes(columnOf(c.state))) this.fresh.set(c.id, Date.now());
     this.cards = cards;
     if (this.pick ? this.pick[0] !== "#" && !this.find(this.pick) : first) { this.pick = null; this.move(0); }
   }
@@ -64,8 +64,8 @@ export class Panel {
   item(c, on, now) {
     const w = this.width - 3, hot = c.state === "ask" ? this.look.ask : c.state === "error" ? S.red : "";
     const tone = hot || { idle: S.green, working: S.blue }[c.state] || S.dim;
-    // 묻는 카드의 띠는 천천히 깜빡인다. 꺼진 반도 띠는 남는다.
-    const bar = paint(c.state === "ask" && now % 1200 >= 800 ? S.dim + tone : tone, c.state === "ask" && now % 1200 >= 800 ? "▎" : "▊");
+    // 띠는 글자가 아니라 칸 배경이다. 줄 간격이 넓은 터미널에서도 줄 사이가 끊기지 않는다. 묻는 카드의 띠는 천천히 옅어졌다 돌아온다.
+    const bar = paint((c.state === "ask" && now % 1200 >= 800 ? this.look.rest : tone) + S.inverse, " ");
     const style = on && !this.look.pick ? S.bold + S.blue : on || hot ? S.bold : c.state === "done" ? S.dim : "";
     const clip = (spans, room, max) => { const l = wrapSpans(spans, room); return l.length > max ? [...l.slice(0, max - 1), fit(`${l[max - 1]}${paint(spans.at(-1)[1], "…")}`, room)] : l; };
     const pr = c.pr ? `#${c.pr.split("/").pop()}` : "", when = c.state === "working" ? took(c.at, now) : age(c.at, now);
@@ -90,7 +90,7 @@ export class Panel {
     const keys = this.making ? [["enter", "send"], ["shift+enter", "newline"], ["esc", "cancel"]] : this.searching ? [["enter", "results"], ["esc", "clear"]] : [["→", "open"], ["←", "chief"], ["n", "new"], ["x", "done"], ["/", "find"]];
     const left = ` ${keys.map(([k, v]) => `${paint(S.bold, k)} ${paint(S.dim, v)}`).join(paint(S.dim, " · "))}`, close = `${paint(S.bold, "q")} ${paint(S.dim, "close")} `;
     const gap = w - cols(left) - cols(close), line = !this.making && !this.searching && gap > 0 ? `${left}${" ".repeat(gap)}${close}` : pad(left, w);
-    return [ground(this.look.pick, line)];
+    return [line];
   }
   frame(now = Date.now()) {
     const w = this.width, lines = [];
@@ -98,10 +98,11 @@ export class Panel {
     for (const r of this.rows()) {
       if (r.card) { if (lines.at(-1)?.key?.[0] !== "#" && r.card.state !== "done") lines.push({ text: "" }); lines.push(...this.item(r.card, r.key === this.pick, now)); continue; }
       if (r.more) { lines.push({ text: paint(S.dim, `  ${r.more} more · / to find`) }); continue; }
+      if (!r.count) continue;
       if (lines.length) lines.push({ text: "" });
-      const on = r.key === this.pick, name = ` ${paint(S.bold + (on ? S.blue : ""), r.name)}`, count = paint(S.dim, `${r.count} ${r.open ? "▾" : r.count ? "▸" : " "} `);
-      const head = `${name}${" ".repeat(Math.max(1, w - cols(name) - cols(count)))}${count}`;
-      lines.push({ key: r.key, text: ground(this.look.pick, head) });
+      const on = r.key === this.pick, count = paint(S.dim, `${r.count} ${r.open ? "▾" : r.count ? "▸" : " "} `);
+      const label = ` ${on ? paint(S.blue, "▌") : ""}${paint(S.bold + (on ? S.blue : ""), r.name)} `;
+      lines.push({ key: r.key, text: `${label}${paint(S.dim, "─".repeat(Math.max(0, w - cols(label) - cols(count) - 1)))} ${count}` });
     }
     if (!this.cards.length) lines.splice(0, lines.length, { text: paint(S.dim, "  No cards yet") }, { text: "" }, ...wrapSpans([["Ask the chief to hand off work, or press n", S.dim]], w - 3).map((l) => ({ text: `  ${l}` })));
     const asking = this.cards.filter((c) => c.state === "ask" || c.state === "error").length, open = this.cards.filter((c) => c.state !== "done").length;

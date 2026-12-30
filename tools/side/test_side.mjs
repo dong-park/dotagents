@@ -53,11 +53,12 @@ test("카드 파일은 프로젝트로 걸러지고, 워크트리와 하위 폴�
   assert.equal(load("../a"), null);
 });
 
-test("카드는 확인할 것, 하는 중, 끝남으로 나뉘고 상태마다 볼 줄이 다르다", () => {
+test("카드는 묻는 것, 확인할 것, 하는 중, 끝남으로 나뉘고 상태마다 볼 줄이 다르다", () => {
   const p = make([{ id: "1", title: "묻는 일", state: "ask", message: "색은?" }, { id: "2", title: "마친 일", said: "## **고쳤다**\n자세히" }, { id: "3", title: "하는 일", state: "working", now: "$ npm test", at: Date.now() - 18e4 }, { id: "4", title: "꺼진 일", state: "off" }, { id: "5", title: "옛일", state: "done" }]);
   const s = screen(p);
-  assert.match(s, /NEEDS YOU +3 ▾[\s\S]*WORKING +1 ▾[\s\S]*DONE +1 ▸/);
-  assert.match(s, /\? 색은\?/); assert.match(s, /마친 일 +\S* *\n▊ 고쳤다/); assert.match(s, /하는 일 +3m \n▊ \S \$ npm test/); assert.match(s, /off · enter/);
+  assert.match(s, /NEEDS YOU ─+ 1 ▾[\s\S]*묻는 일[\s\S]*REVIEW ─+ 2 ▾[\s\S]*마친 일[\s\S]*꺼진 일[\s\S]*WORKING ─+ 1 ▾[\s\S]*하는 일[\s\S]*DONE ─+ 1 ▸/);
+  assert.doesNotMatch(screen(make([{ id: "1", title: "마친 일" }])), /NEEDS YOU|WORKING|DONE/);
+  assert.match(s, /\? 색은\?/); assert.match(s, /마친 일 +\S* *\n  고쳤다/); assert.match(s, /하는 일 +3m \n  \S \$ npm test/); assert.match(s, /off · enter/);
   assert.doesNotMatch(s, /옛일/);
 });
 
@@ -75,7 +76,7 @@ test("n 으로 맡기고 / 로 찾는다. 적는 동안 글자는 명령이 아�
   press(p, "n"); type(p, "q x"); press(p, "shift+enter"); type(p, "둘째"); assert.match(screen(p), /q x\s*\n 둘째/); press(p, "enter");
   assert.deepEqual(p.did, [["create", "q x\n둘째"]]);
   press(p, "n", "enter", "esc"); assert.equal(p.did.length, 1);
-  press(p, "/"); type(p, "배"); assert.match(screen(p), /DONE +1 ▾/); assert.doesNotMatch(screen(p), /사과/);
+  press(p, "/"); type(p, "배"); assert.match(screen(p), /DONE ─+ 1 ▾/); assert.doesNotMatch(screen(p), /사과/);
   press(p, "enter"); assert.equal(p.pick, "2"); press(p, "esc"); assert.match(screen(p), /사과/);
 });
 
@@ -206,12 +207,12 @@ test("뒤에서 도는 작업: 끝날 작업이 남은 idle 만 하는 중이다
   assert.equal(at({ status: "idle", turn: 1, jobs }), "progress");
   assert.equal(at({ status: "idle", turn: 1, jobs: [] }), "review");
   assert.equal(at({ status: "idle", turn: 1 }), "review");
-  assert.equal(stateOf(c, { status: "blocked", jobs }, 61000), "ask"); assert.equal(at({ status: "blocked", jobs }), "review");
-  assert.equal(stateOf(c, { status: "error", jobs }, 61000), "error"); assert.equal(at({ status: "error", jobs }), "review");
+  assert.equal(stateOf(c, { status: "blocked", jobs }, 61000), "ask"); assert.equal(at({ status: "blocked", jobs }), "needs");
+  assert.equal(stateOf(c, { status: "error", jobs }, 61000), "error"); assert.equal(at({ status: "error", jobs }), "needs");
   assert.equal(at(null), "review");
   const card = { id: "1", title: "재는 일", created: 1, session: "none", block: "b1", launched: 1, done: null };
   report("b1", { status: "idle", turn: 1, at: new Date(Date.now() - 18e4).toISOString(), jobs: ["npm test", "npm run bench"] });
-  assert.match(screen(make([viewOf(card)])), /WORKING +1 ▾[\s\S]*waiting on 2 jobs · npm test/);
+  assert.match(screen(make([viewOf(card)])), /WORKING ─+ 1 ▾[\s\S]*waiting on 2 jobs · npm test/);
   report("b1", { status: "working", jobs }); assert.doesNotMatch(viewOf(card).now, /기다리는/);
 });
 
@@ -227,7 +228,7 @@ test("치프 소식: 뒤에서 도는 작업을 기다리는 동안은 없고, �
 test("확인할 것은 묻는 카드, 오류, 나머지 순서다. 묻는 카드끼리는 오래 기다린 것이 먼저다", () => {
   const p = make([{ id: "1", title: "가", at: 90 }, { id: "2", title: "나", state: "error", at: 50 }, { id: "3", title: "다", state: "ask", at: 80 }, { id: "4", title: "라", state: "ask", at: 20 }, { id: "5", title: "마", state: "off", at: 95 }]);
   assert.deepEqual(p.rows().filter((r) => r.card).map((r) => r.card.id), ["4", "3", "2", "5", "1"]);
-  const bars = p.frame(0).rows.filter((l) => l.startsWith(`${p.look.ask}▊`) || l.startsWith("\x1b[31m▊")).length; // 묻는 둘과 오류 하나, 두 줄씩. 고른 카드는 묻는 카드다.
+  const bars = p.frame(0).rows.filter((l) => l.startsWith(`${p.look.ask}\x1b[7m \x1b[0m`) || l.startsWith("\x1b[31m\x1b[7m \x1b[0m")).length; // 묻는 둘과 오류 하나, 두 줄씩. 고른 카드는 묻는 카드다.
   assert.equal(bars, 6);
 });
 
@@ -252,9 +253,10 @@ test("영어 화면과 움직임: 스피너, 묻는 띠의 깜빡임, 막 답이
   const p = make([{ id: "1", title: "하는 일", state: "working", now: "$ npm test" }, { id: "2", title: "묻는 일", state: "ask", message: "색은?" }]), raw = (t) => p.frame(t).rows.join("\n");
   assert.match(strip(raw(0)), / DESK +시험 +2 open +● 1 need you/); assert.match(strip(raw(0)), /n new · x done · \/ find +q close/);
   assert.match(strip(raw(0)), /⠋ \$ npm test/); assert.match(strip(raw(100)), /⠙ \$ npm test/);
-  assert.match(strip(raw(0)), /▊ 묻는 일/); assert.match(strip(raw(900)), /▎ 묻는 일/);
+  const band = (t, style) => p.frame(t).rows.filter((l) => l.startsWith(`${style}\x1b[7m \x1b[0m`)).length;
+  assert.notEqual(p.look.rest, p.look.ask); assert.deepEqual([band(0, p.look.ask), band(0, p.look.rest)], [2, 0]); assert.deepEqual([band(900, p.look.ask), band(900, p.look.rest)], [0, 2]);
   assert.equal(p.animating(), true); press(p, "n"); assert.equal(p.animating(), false); press(p, "esc");
   p.set([{ ...p.find("1"), state: "idle", said: "됐다" }]); const at = p.fresh.get("1");
-  assert.ok(at); assert.ok(raw(at + 450).includes("\x1b[7m")); assert.ok(!raw(at + 2000).includes("\x1b[7m하"));
+  assert.ok(at); assert.ok(raw(at + 450).includes("\x1b[7m하")); assert.ok(!raw(at + 2000).includes("\x1b[7m하"));
   assert.equal(p.animating(at + 5000), false);
 });
