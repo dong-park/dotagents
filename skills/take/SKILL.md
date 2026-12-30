@@ -1,10 +1,10 @@
 ---
-name: assign
-description: 뒤에 적은 일을 바로 데스크에 맡긴다. 사용자가 `/skill:assign 할 일`로 부른다.
+name: take
+description: 뒤에 적은 일을 바로 데스크에 맡긴다. 사용자가 `/skill:take 할 일`로 부른다.
 disable-model-invocation: true
 ---
 
-# assign — 바로 맡기기
+# take — 바로 맡기기
 
 사용자가 이 스킬을 부른 것은 "직접 하지 말고 데스크에 맡겨라"라는 말이다. 일이 작아도 `task`의 `start`로 맡긴다. 맡길지 다시 묻지 않는다.
 

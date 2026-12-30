@@ -100,7 +100,6 @@ Capy는 개인 드라이브(`~/.capy/drive/user-*`)의 `AGENTS.md`와 `skills/`�
 |---|---|
 | `android-login` | Android 에뮬레이터에 1Password 항목으로 로그인한다 |
 | `asis-tobe` | 바뀐 화면을 전후 그림으로 비교해 보여준다 |
-| `assign` | `/skill:assign 할 일`로 부르면 그 일을 바로 데스크에 맡긴다 |
 | `delegate` | 터미널 블록에 하위 에이전트를 띄워 일을 맡긴다 |
 | `desk` | 데스크에 작업을 맡기고, 돌아온 결과를 확인해 보고한다 |
 | `ios-sim` | iOS 시뮬레이터를 AXe로 조작하고 화면을 찍는다 |
@@ -109,6 +108,7 @@ Capy는 개인 드라이브(`~/.capy/drive/user-*`)의 `AGENTS.md`와 `skills/`�
 | `shorts` | 내용을 1~2분 세로 영상으로 만든다 |
 | `skill-authoring` | 스킬을 만들고 고치는 기준이다 |
 | `slack-post` | 이슈 폴더마다 글과 이미지를 슬랙 입력창에 초안으로 넣는다 |
+| `take` | `/skill:take 할 일`로 부르면 그 일을 바로 데스크에 맡긴다 |
 | `ticktick` | 틱틱 할 일을 브라우저로 읽고 고친다 |
 | `voice` | 정해진 인격과 문장 규칙으로 글을 쓴다 |
 | `work-board` | GitHub 보드에 주간 계획과 문서 항목을 쓴다 |
