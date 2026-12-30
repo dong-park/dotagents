@@ -1,10 +1,12 @@
 // 데스크 화면. 키 처리와 그리기만 한다. 터미널은 side.mjs, 카드와 pi 는 cards.mjs 가 맡는다.
 import { qwertyOf } from "../q/tui.mjs";
-import { S, paint, pad, fit, cols, wrapSpans, Editor } from "./text.mjs";
+import { S, paint, pad, fit, cols, ground, look, wrapSpans, Editor } from "./text.mjs";
 import { oneLine } from "./cards.mjs";
 
 export const COLUMNS = [["review", "확인할 것"], ["progress", "하는 중"], ["done", "끝남"]];
-const MARK = { review: paint(S.green, "◑"), progress: paint(S.yellow, "◔"), done: paint(S.mag, "✓") };
+// 주인을 기다리는 카드가 위다. 묻는 카드끼리는 오래 기다린 것이 먼저다.
+const RANK = { ask: 0, error: 1 }, rank = (c) => RANK[c.state] ?? 2;
+const ORDER = { review: (a, b) => rank(a) - rank(b) || (rank(a) ? b.at - a.at : a.at - b.at), progress: (a, b) => a.created - b.created, done: (a, b) => b.at - a.at };
 const DONE_MAX = 20;
 export const columnOf = (state) => (state === "done" ? "done" : state === "working" ? "progress" : "review");
 export const age = (at, now = Date.now()) => { const m = Math.floor(Math.max(0, now - at) / 60000); return !at ? "" : m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
@@ -14,7 +16,7 @@ const plain = (s) => oneLine(String(s).split("\n").map((l) => l.replace(/^[#>\s*
 export class Panel {
   // io: { open(card), finish(card), create(text), leave(), url(u), quit() }
   constructor({ width = 54, height = 40, name = "", io = {}, draw = () => {} } = {}) {
-    Object.assign(this, { width, height, name, io, draw, cards: [], fold: new Set(["done"]), pick: null, top: 0, hits: [], search: new Editor(), searching: false, making: null, sure: null, flash: null });
+    Object.assign(this, { width, height, name, io, draw, cards: [], fold: new Set(["done"]), pick: null, top: 0, hits: [], search: new Editor(), searching: false, making: null, sure: null, flash: null, look: { pick: "", ask: S.yellow } });
   }
   say(text, style = S.yellow, ms = 5000) { this.flash = { text, style, until: Date.now() + ms }; this.draw(); setTimeout(() => this.draw(), ms + 20).unref(); }
   // 새로 읽은 카드. 휠로 비운 선택은 그대로 둔다. 다시 고르면 화면이 그 카드로 튄다.
@@ -28,7 +30,7 @@ export class Panel {
     const words = this.search.text.toLowerCase().split(/\s+/).filter(Boolean), hit = this.cards.filter((c) => words.every((w) => `${c.title} ${c.prompt ?? ""}`.toLowerCase().includes(w)));
     return COLUMNS.flatMap(([id, name]) => {
       // 하는 중은 띄운 순서를 지킨다. 상태가 바뀔 때마다 자리가 뛰면 고르던 것을 놓친다.
-      const list = hit.filter((c) => columnOf(c.state) === id).sort((a, b) => (id === "progress" ? a.created - b.created : b.at - a.at)), open = list.length > 0 && (words.length > 0 || !this.fold.has(id)), shown = id === "done" ? list.slice(0, DONE_MAX) : list;
+      const list = hit.filter((c) => columnOf(c.state) === id).sort(ORDER[id]), open = list.length > 0 && (words.length > 0 || !this.fold.has(id)), shown = id === "done" ? list.slice(0, DONE_MAX) : list;
       return [{ section: id, key: `#${id}`, name, count: list.length, open }, ...(open ? shown.map((card) => ({ card, key: card.id })) : []), ...(shown.length < list.length && open ? [{ more: list.length - shown.length }] : [])];
     });
   }
@@ -37,45 +39,47 @@ export class Panel {
     if (rows.length) this.pick = rows[at < 0 ? Math.max(0, rows.findIndex((r) => r.card)) : Math.max(0, Math.min(rows.length - 1, at + by))].key;
   }
   sub(c) {
-    if (c.state === "working") return [["▶ ", S.yellow], [`${took(c.at)} · ${c.now}`, S.dim]];
-    if (c.state === "ask") return [["? ", S.mag], [plain(c.message) || "묻고 있습니다", ""]];
-    if (c.state === "error") return [["✗ ", S.red], [plain(c.message) || "오류로 멈췄습니다", S.red]];
+    if (c.state === "working") return [[c.now, S.dim]];
+    if (c.state === "ask") return [[`? ${plain(c.message) || "묻고 있습니다"}`, this.look.ask]];
+    if (c.state === "error") return [[`✗ ${plain(c.message) || "오류로 멈췄습니다"}`, S.red]];
     if (c.state === "off") return [[`꺼짐 · ${plain(c.said) || "Enter 로 이어서 열기"}`, S.dim]];
-    if (c.state === "done") return [[age(c.at), S.dim]];
     return [[plain(c.said) || "답을 마쳤습니다", S.dim]];
   }
-  box(c, on) {
-    const w = this.width - 4, line = on ? S.blue : S.dim, out = [], row = (text, url) => out.push({ key: c.id, url, text: ` ${paint(line, "│")} ${pad(text, w - 2)} ${paint(line, "│")}` });
-    const edge = (a, b) => out.push({ key: c.id, text: ` ${paint(line, `${a}${"─".repeat(w)}${b}`)}` });
-    edge("╭", "╮");
-    const title = wrapSpans([[c.title, on ? S.bold : ""]], w - 2);
-    (title.length > 2 ? [title[0], fit(`${title[1]} ${title[2]}`, w - 2)] : title).forEach((t) => row(t));
-    // 답과 질문은 두 줄까지 보인다. 하는 중은 자주 바뀌므로 한 줄로 고정해 판이 출렁이지 않게 한다.
-    const sub = wrapSpans(this.sub(c), w - 2), two = c.state === "working" ? [fit(this.sub(c).map(([t, s]) => paint(s, t)).join(""), w - 2)] : sub.length > 2 ? [sub[0], fit(`${sub[1]}…`, w - 2)] : sub;
-    two.forEach((t) => row(t));
-    if (c.pr) { const t = `[PR #${c.pr.split("/").pop()}]`; row(paint(S.blue, t), [4, 3 + cols(t), c.pr]); }
-    edge("╰", "╯");
-    return out;
+  // 상자 없이 띠, 제목, 둘째 줄로 그린다. 고른 카드만 제목과 답을 더 펼친다.
+  item(c, on) {
+    const w = this.width - 3, hot = c.state === "ask" ? this.look.ask : c.state === "error" ? S.red : "", bar = paint(hot || (on ? S.blue : ""), hot || on ? "▌" : " ");
+    const style = on && !this.look.pick ? S.bold + S.blue : on || hot ? S.bold : c.state === "done" ? S.dim : "";
+    const clip = (spans, room, max) => { const l = wrapSpans(spans, room); return l.length > max ? [...l.slice(0, max - 1), fit(`${l[max - 1]}${paint(spans.at(-1)[1], "…")}`, room)] : l; };
+    const pr = c.pr ? `#${c.pr.split("/").pop()}` : "", when = c.state === "working" ? took(c.at) : age(c.at), tail = [pr && paint(S.blue, pr), when && paint(S.dim, when)].filter(Boolean).join(" "), room = Math.max(8, w - (tail ? cols(tail) + 2 : 0));
+    const row = (text, end = "") => {
+      const left = this.width - 1 - cols(end), line = `${pad(`${bar} ${text}`, left)}${end} `;
+      return { key: c.id, url: end && pr ? [left + 1, left + cols(pr), c.pr] : undefined, text: on ? ground(this.look.pick, pad(line, this.width)) : line };
+    };
+    // 끝난 카드는 한 줄이다.
+    if (c.state === "done") return clip([[c.title, style]], room, on ? 3 : 1).map((t, i) => row(t, i ? "" : tail));
+    // 하는 중은 자주 바뀌므로 고른 때도 한 줄로 고정해 판이 출렁이지 않게 한다.
+    return [...clip([[c.title, style]], w, on ? 3 : 1).map((t) => row(t)), ...clip(this.sub(c), room, c.state === "working" ? 1 : on ? 4 : hot ? 2 : 1).map((t, i) => row(t, i ? "" : tail))];
   }
   foot() {
     const w = this.width;
-    if (this.flash && this.flash.until > Date.now()) return wrapSpans([[this.flash.text, this.flash.style]], w - 2).slice(0, 4).map((l) => ` ${l}`);
+    if (this.flash && this.flash.until > Date.now()) return wrapSpans([[this.flash.text, this.flash.style]], w - 3).slice(0, 4).map((l) => `  ${l}`);
     const hint = this.making ? "Enter 맡기기 · Shift+Enter 줄바꿈 · Esc 그만" : this.searching ? "Enter 결과로 · Esc 지우기" : "→ 열기 · ← 치프로 · n 맡기기 · x 끝내기 · / 찾기";
-    return [paint(S.dim, fit(` ${hint}`, w))];
+    return [paint(S.dim, fit(`  ${hint}`, w))];
   }
   frame() {
     const w = this.width, lines = [];
     this.cursor = null;
     for (const r of this.rows()) {
-      if (r.card) { lines.push(...this.box(r.card, r.key === this.pick)); continue; }
-      if (r.more) { lines.push({ text: paint(S.dim, `   외 ${r.more}개 · / 로 찾기`) }); continue; }
+      if (r.card) { if (lines.at(-1)?.key?.[0] !== "#" && r.card.state !== "done") lines.push({ text: "" }); lines.push(...this.item(r.card, r.key === this.pick)); continue; }
+      if (r.more) { lines.push({ text: paint(S.dim, `  외 ${r.more}개 · / 로 찾기`) }); continue; }
       if (lines.length) lines.push({ text: "" });
       const on = r.key === this.pick;
-      lines.push({ key: r.key, text: `${on ? paint(S.blue, "❯") : " "}${MARK[r.section]} ${paint(S.bold + (on ? S.blue : ""), r.name)} ${paint(S.dim, `${r.count || ""}${r.count && !r.open ? " ▸" : ""}`)}` });
+      const name = `${paint(on ? S.blue : "", on ? "▌" : " ")} ${paint(S.bold + (on ? S.blue : ""), r.name)}${paint(S.dim, `${r.count ? ` ${r.count}` : ""}${r.count && !r.open ? " ▸" : ""}`)}`;
+      lines.push({ key: r.key, text: `${name}${paint(S.dim, ` ${"─".repeat(Math.max(0, w - cols(name) - 2))}`)}` });
     }
-    if (!this.cards.length) lines.splice(0, lines.length, { text: paint(S.dim, " 맡긴 일이 없습니다") }, { text: "" }, ...wrapSpans([["왼쪽 pi 에게 나눠 맡기라고 하거나 n 으로 직접 맡깁니다", S.dim]], w - 2).map((l) => ({ text: ` ${l}` })));
-    const head = [` ${paint(S.bold, "데스크")} ${paint(S.dim, fit(this.name, w - 10))}`, this.searching || this.search.text ? ` ${paint(S.blue, "/")} ${this.search.text}` : ""], input = [];
-    if (this.searching) this.cursor = { row: 1, col: Math.min(w - 1, 3 + this.search.layout(1e4).col) };
+    if (!this.cards.length) lines.splice(0, lines.length, { text: paint(S.dim, "  맡긴 일이 없습니다") }, { text: "" }, ...wrapSpans([["왼쪽 pi 에게 나눠 맡기라고 하거나 n 으로 직접 맡깁니다", S.dim]], w - 3).map((l) => ({ text: `  ${l}` })));
+    const head = [`  ${paint(S.bold, "데스크")} ${paint(S.dim, fit(this.name, w - 11))}`, this.searching || this.search.text ? `  ${paint(S.blue, "/")} ${this.search.text}` : ""], input = [];
+    if (this.searching) this.cursor = { row: 1, col: Math.min(w - 1, 4 + this.search.layout(1e4).col) };
     const foot = this.foot();
     let caret = null;
     if (this.making) {
@@ -96,7 +100,8 @@ export class Panel {
 
   // ---------- 키 ----------
   key(k) {
-    if (k.name === "mouse") this.mouse(k);
+    if (k.name === "osc") this.look = look(k.reply) ?? this.look;
+    else if (k.name === "mouse") this.mouse(k);
     else if (k.name === "ctrl+c") return this.making ? ((this.making = null), this.draw()) : this.io.quit?.();
     else if (this.making) this.makeKey(k);
     else if (this.searching) this.searchKey(k);

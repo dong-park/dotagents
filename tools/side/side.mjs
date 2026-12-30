@@ -62,6 +62,8 @@ process.stdin.on("data", (d) => {
   if (keys.pending) esc = setTimeout(() => keys.flush().forEach((k) => panel.key(k)), 40);
 });
 out.on("resize", () => { panel.width = out.columns; panel.height = out.rows; prev = []; out.write("\x1b[2J"); draw(); });
+// 배경색은 처음 한 번만 묻는다. 답이 없으면 배경 없이 띠와 글자색으로 고른 카드를 보인다.
+out.write("\x1b]11;?\x07");
 refresh();
 setInterval(() => {
   if (!alive(Number(o.owner))) return quit();
