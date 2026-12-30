@@ -16,6 +16,8 @@ const KEY = "ctrl+shift+b";
 // 데스크 폭은 46~60칸이다. 비율은 pi 칸에서 떼어 줄 몫이다.
 // 초점이 빈 입력칸에 있을 때만 참이다. 질문 창과 고르기 창의 화살표를 빼앗지 않는다.
 export const atEmptyEditor = (tui: any) => { const f = tui?.getFocusedComponent?.(); return typeof f?.getText === "function" && f.getText() === ""; };
+// 입력칸이 아닌 것에 초점이 있으면 메인 대화 자신의 창이 떠 있다.
+export const dialogOpen = (tui: any) => { const f = tui?.getFocusedComponent?.(); return Boolean(f) && typeof f.getText !== "function"; };
 export const ratioOf = (cols: number) => Math.min(50, Math.round((Math.max(46, Math.min(60, Math.round(cols * 0.36))) / cols) * 100));
 
 export default async function (pi: ExtensionAPI) {
@@ -74,12 +76,12 @@ export default async function (pi: ExtensionAPI) {
 	if (!block) return;
 
 	// 작업이 답을 마치면 메인 대화를 깨운다. 메인 대화가 일하는 중이면 다음 걸음 앞에 끼워 넣는다.
-	let chief = "", timer: any = null, news: any = null, aborted = false;
+	let chief = "", timer: any = null, news: any = null, ask: any = null, aborted = false, tui: any;
+	const syncAsk = (idle: boolean) => { try { ask?.sync({ idle, dialog: dialogOpen(tui) }); } catch {} };
 	pi.on("session_start", (_e, ctx) => {
 		chief = ctx.sessionManager.getSessionId();
 		clearInterval(timer);
 		if (ctx.mode !== "tui") return;
-		let tui: any;
 		// 줄을 그리지 않는 위젯이다. 초점이 어디 있는지 물을 tui 를 얻으려고 둔다.
 		ctx.ui.setWidget("work-side", (t: any) => { tui = t; return { render: () => [], invalidate() {} }; });
 		ctx.ui.onTerminalInput((data) => {
@@ -91,12 +93,28 @@ export default async function (pi: ExtensionAPI) {
 			send: (views: any[], wake: boolean) => pi.sendMessage({ customType: "card-news", content: cards.notice(views), display: true, details: { lines: views.map(cards.headline), cards: views.map((v) => ({ id: v.id, last: String(v.last) })) } }, wake ? { triggerTurn: true, deliverAs: "steer" } : { triggerTurn: false }),
 			has: (v: any) => ctx.sessionManager.getEntries().some((e: any) => e.type === "custom_message" && e.customType === "card-news" && e.details?.cards?.some((c: any) => c.id === v.id && c.last === String(v.last))),
 		});
-		timer = setInterval(() => { try { news.tick({ idle: ctx.isIdle(), aborted }); } catch {} }, 1500);
+		// 보이지 않는 창에 blocked 를 달아 pi 본체가 question 으로 알리게 한다. 걷으면 본체가 원래 상태를 다시 보낸다. 터미널에 직접 쓰면 본체가 덮는다.
+		ask = new cards.AskStatus({
+			read: () => cards.askingOf(chief),
+			open: (message: string, shown: () => void) => {
+				let close: any;
+				void ctx.ui.custom<void>((_t: any, _theme: any, _kb: any, done: any) => { close = done; return { render: () => [], invalidate() {} }; },
+					{ overlay: true, overlayOptions: { nonCapturing: true, visible: () => false }, blocked: { kind: "question", message }, onHandle: shown }).catch(() => {});
+				return () => close?.();
+			},
+			changed: (on: boolean) => pi.events.emit("work-side:asking", on),
+		});
+		timer = setInterval(() => {
+			try { news.tick({ idle: ctx.isIdle(), aborted }); } catch {}
+			syncAsk(ctx.isIdle());
+		}, 1500);
 		timer.unref();
 	});
 	pi.on("agent_start", () => { aborted = false; });
-	pi.on("agent_settled", (e: any) => { aborted = Boolean(e.aborted); });
-	pi.on("session_shutdown", () => { clearInterval(timer); try { news?.settle(); } catch {} });
+	// agent_start 에서 걷으면 본체가 아직 쉬는 중이라 done 이 한 번 나간다. turn_start 때는 본체가 일하는 중을 안다.
+	pi.on("turn_start", () => syncAsk(false));
+	pi.on("agent_settled", (e: any, ctx: any) => { aborted = Boolean(e.aborted); syncAsk(ctx.isIdle()); });
+	pi.on("session_shutdown", () => { clearInterval(timer); try { ask?.stop(); } catch {} try { news?.settle(); } catch {} });
 	pi.registerMessageRenderer("card-news", (message: any, { expanded }: any, theme: any) => new Text(expanded ? String(message.content) : (message.details?.lines ?? []).map((l: string) => theme.fg("dim", `작업 · ${l}`)).join("\n"), 1, 0));
 
 	pi.registerTool({
