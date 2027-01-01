@@ -14,11 +14,16 @@
 # Env:
 #   CC_DIR               dotagents 클론 (default: 이 스크립트의 레포)
 #   PI_CODING_AGENT_DIR  pi 설정 폴더   (default: ~/.pi/agent)
+#   PI_SYSTEM_NOTES      끝에 붙일 전용 지침 (default: pi/pi-notes.md)
+#
+# omp 지침도 이 스크립트로 만든다. install.sh sync 는 omp 것을 만들지 않는다.
+#   PI_CODING_AGENT_DIR=~/.omp/agent PI_SYSTEM_NOTES=omp/omp-notes.md bash scripts/build-pi-system.sh
 set -euo pipefail
 
 SRC="${CC_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
 PI_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
 OUT="$PI_DIR/APPEND_SYSTEM.md"
+NOTES="${PI_SYSTEM_NOTES:-$SRC/pi/pi-notes.md}"
 SKILL="$PI_DIR/skills/planning/SKILL.md"
 # 이 줄이 있는 파일만 생성 파일로 보고 덮거나 지운다. APPEND_SYSTEM.md 는 첫 줄, 스킬은 머리말 다음 줄이다. uninstall.sh 도 같은 줄을 본다.
 MARKER="<!-- dotagents 생성 파일: scripts/build-pi-system.sh 가 만든다. 직접 고치지 않는다. -->"
@@ -88,7 +93,7 @@ build_system() {
   echo
   strip_frontmatter "$SRC/output-styles/easy.md"
   echo
-  cat "$SRC/pi/pi-notes.md"
+  cat "$NOTES"
 }
 
 build_skill() {
